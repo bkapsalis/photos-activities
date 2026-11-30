@@ -21,12 +21,17 @@ Both stores use this as the full description [4000].
 ```
 Find your next outing in the San Francisco Bay Area.
 
-Bill's Bay Area Fun Activities is a photo guide to places worth visiting around the Bay: hiking trails, lakes and parks, museums and historic sites. Every photo was taken on location, so you can see what a place really looks like before you go.
+Bill's Bay Area Fun Activities is a photo guide to places worth visiting around the Bay: hiking trails, lakes and parks, museums and historic sites.
+
+ABOUT THE PHOTOS
+I'm Bill, an amateur wildlife and nature photographer, and so far every photo in the app is one of mine, taken on location. They're a sampling of my wildlife and nature photos from the places I've visited, so you can see what a place really looks like before you go. This is my first app, and I'd love to hear what you think.
 
 WHAT YOU CAN DO
 • Browse photos by category (Hiking Areas, or Museums and Historic Sites) and by place.
 • Switch between a photo grid and a large carousel.
-• See every photo on a map, and get directions to the spot with one tap.
+• See where a photo was taken with one tap, pinned on a map, and get directions to the spot. This works for photos with a recorded GPS location.
+• See a place's photos together on a map.
+• Get an AI description of the animals in a photo with one tap: each one's name, scientific name and a few facts about it.
 • Explore the most-liked photos from each place.
 • Like photos, leave comments, and join each place's chat to swap tips with other visitors.
 
@@ -48,12 +53,12 @@ Under **Grow users → Store presence → Main store listing**:
 | Field | Text |
 |---|---|
 | App name [30] | `Bill's Bay Area Fun Activities` |
-| Short description [80] | `Real photos of Bay Area hikes, museums and historic sites, with maps.` |
+| Short description [80] | `Real photos of Bay Area hikes, wildlife, museums and historic sites, with maps.` |
 | Full description [4000] | the shared description above |
 | App icon | `design/icon/play-store-icon-512.png` |
 | Feature graphic | `design/store/feature-graphic-1024x500.png` |
-| Phone screenshots | `build/store_shots/android-phone/` |
-| 7" and 10" tablet screenshots | `build/store_shots/android-tablet/` |
+| Phone screenshots | `build/store_shots/play-phone/` (8, 1080×2160, no transparency) |
+| 7" and 10" tablet screenshots | optional; none yet |
 
 Under **Store settings**:
 
@@ -69,7 +74,7 @@ Under **Store settings**:
 |---|---|
 | Name [30] | `Bill's Bay Area Fun Activities` |
 | Subtitle [30] | `Hikes, museums & history` |
-| Promotional text [170] | `Real photos of Bay Area hikes, museums and historic sites, with a map and directions to every spot. Browse as a guest, no account needed.` |
+| Promotional text [170] | `Real photos of Bay Area hikes, wildlife, museums and historic sites, with maps and directions. Browse as a guest, no account needed.` |
 | Description [4000] | the shared description above |
 | Keywords [100] | `hiking,trails,museum,history,san francisco,photos,parks,outdoors,day trip,things to do,map,guide` |
 | Support URL | `https://photos-activities-prod.web.app/privacy` (its Contact section has the email address) |
@@ -95,7 +100,7 @@ SIGNING IN
 Tap "Continue as Guest" on the first screen to use the app without an account. Google, Apple and email sign-in also work.
 
 UPLOADS
-During launch, only the moderator (the developer) can upload photos, so reviewers will not see an upload option. Everything else is open to everyone: browsing, the map and directions, likes, comments and each place's chat.
+During launch, only the moderator (the developer) can upload photos, so reviewers will not see an upload option. Everything else is open to everyone: browsing, the map and directions, the AI animal descriptions ("More info about the animals" on a photo), likes, comments and each place's chat.
 
 USER-GENERATED CONTENT (Guideline 1.2)
 - Report: tap the "⋯" menu ("Report or block") on someone else's photo, comment or chat message, then "Report".

@@ -401,15 +401,13 @@ class _MobilePictureChat extends StatelessWidget {
                       ),
                     ),
 
-                    // Moderators only: each look by the AI costs money.
-                    if (isAdmin())
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: AnimalInfoButton(photoId: photo.id),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AnimalInfoButton(photoId: photo.id),
                       ),
+                    ),
 
                     // Comments stream
                     Expanded(child: _Comments(photoId: photo.id)),
@@ -745,7 +743,7 @@ class _WidePictureChat extends StatelessWidget {
                       width: chatWidth,
                       child: Column(
                         children: [
-                          // Close button, beside the moderator's AI button.
+                          // Close button, beside the AI button.
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -753,19 +751,12 @@ class _WidePictureChat extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                // Moderators only: each look by the AI costs
-                                // money.
-                                if (isAdmin())
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: AnimalInfoButton(
-                                        photoId: photo.id,
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  const Spacer(),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: AnimalInfoButton(photoId: photo.id),
+                                  ),
+                                ),
                                 IconButton(
                                   icon: const Icon(Icons.close, size: 20),
                                   onPressed:

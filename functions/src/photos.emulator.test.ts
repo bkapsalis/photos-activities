@@ -257,6 +257,65 @@ describe("posting AI comments", { skip: !emulated }, () => {
     assert.equal((await comments("p1")).size, 1);
   });
 
+  it("gives anyone else the upload-time look without asking the model", async () => {
+    await addPhoto("p1");
+    const model = fakeModel([heron]);
+    await analyzePhoto("p1", await photo("p1"), model);
+
+    const outcome = await postAnimalComments("p1", model, false);
+
+    assert.equal(outcome.status, "posted");
+    assert.equal(model.calls, 1);
+    assert.equal((await comments("p1")).size, 1);
+  });
+
+  it("lets anyone else have a photo looked at once, if nothing has", async () => {
+    await addPhoto("p1");
+    const model = fakeModel([heron]);
+
+    await postAnimalComments("p1", model, false);
+    await postAnimalComments("p1", model, false);
+
+    assert.equal(model.calls, 1);
+    assert.equal((await comments("p1")).size, 1);
+  });
+
+  it("never looks again for anyone else", async () => {
+    await addPhoto("p1");
+    await addPhoto("p2");
+    await postAnimalComments("p1", fakeModel([heron, squirrel]));
+    await postAnimalComments("p2", fakeModel([]));
+    await deleteComment("p1", "Great Blue Heron");
+    const model = fakeModel([heron, squirrel]);
+
+    const deleted = await postAnimalComments("p1", model, false);
+    const none = await postAnimalComments("p2", model, false);
+
+    assert.deepEqual(deleted, {
+      status: "alreadyPosted",
+      count: 1,
+      names: ["Western Gray Squirrel"],
+    });
+    assert.deepEqual(none, { status: "alreadyPosted", count: 0, names: [] });
+    assert.equal(model.calls, 0);
+    assert.equal((await comments("p1")).size, 1);
+    assert.equal((await comments("p2")).size, 0);
+  });
+
+  it("leaves a failed look for a moderator to retry", async () => {
+    await addPhoto("p1");
+    await assert.rejects(postAnimalComments("p1", failingModel));
+    const model = fakeModel([heron]);
+
+    await assert.rejects(
+      postAnimalComments("p1", model, false),
+      /could not look at this photo/,
+    );
+
+    assert.equal(model.calls, 0);
+    assert.equal((await postAnimalComments("p1", model)).status, "posted");
+  });
+
   it("records a photo with no animals as done, without comments", async () => {
     await addPhoto("p1");
 
