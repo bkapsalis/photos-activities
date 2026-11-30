@@ -38,7 +38,7 @@ export interface StoredAnalysis {
   };
 }
 
-/** What happened when a moderator asked for a photo's animals. */
+/** What happened when someone asked for a photo's animals. */
 export interface AnimalCommentsOutcome {
   status: "posted" | "noAnimals" | "alreadyPosted";
   count: number;
@@ -160,10 +160,15 @@ export async function analyzePhoto(
  * animals, the model looks afresh and the animals no remaining AI comment
  * covers are posted: that is how a deleted comment is regenerated. Two
  * requests at once post only once.
+ *
+ * Only a moderator ([byModerator]) gets that fresh look. Anyone else gets
+ * what the one look found, the one every photo has when it is posted, so
+ * however often they ask, it costs nothing more.
  */
 export async function postAnimalComments(
   photoId: string,
   analyze: Analyzer,
+  byModerator = true,
 ): Promise<AnimalCommentsOutcome> {
   const photo = await photoRef(photoId).get();
   if (!photo.exists) {
@@ -175,15 +180,28 @@ export async function postAnimalComments(
   const earlier = existing?.animalComments;
   if (earlier) {
     const ids = earlier.commentIds;
-    if (
-      ids.length > 0 &&
-      (await keptComments(photoId, ids)).length === ids.length
-    ) {
+    const kept = await keptComments(photoId, ids);
+    if (ids.length > 0 && kept.length === ids.length) {
       return alreadyPosted(existing);
+    }
+    if (!byModerator) {
+      return {
+        status: "alreadyPosted",
+        count: kept.length,
+        names: kept.flatMap((snap) => snap.get("animal.commonName") ?? []),
+      };
     }
     // A fresh look, not the answer behind the comments that were deleted.
     await analyzePhoto(photoId, photo.data()!, analyze);
   } else if (existing?.status !== "done") {
+    // A failed look is retried by a moderator, so a photo the model keeps
+    // failing on cannot run up a bill.
+    if (existing && !byModerator) {
+      throw new PhotoProblem(
+        "The AI could not look at this photo.",
+        "unreadable",
+      );
+    }
     await analyzePhoto(photoId, photo.data()!, analyze);
   }
 

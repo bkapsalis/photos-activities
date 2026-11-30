@@ -5,6 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/services/ai_service.dart';
 import '../../core/services/crash_reporting.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/permissions.dart';
 
 /// A comment the AI posted: badged as AI, laid out as the animal's name and
 /// description, and reminding readers it can be wrong. Nobody edits one; a
@@ -171,9 +172,10 @@ class AiBadge extends StatelessWidget {
   }
 }
 
-/// A moderator's "More info about the animals": the AI names each animal in
-/// the photo and posts a comment about it. Shown to moderators only, since
-/// each look costs money; everyone can read the comments.
+/// "More info about the animals": the AI names each animal in the photo and
+/// posts a comment about it, for everyone to read. Anyone may ask; the
+/// server has the AI look again only for a moderator, so asking costs
+/// nothing once a photo has been looked at.
 class AnimalInfoButton extends StatefulWidget {
   final String photoId;
 
@@ -192,7 +194,8 @@ class _AnimalInfoButtonState extends State<AnimalInfoButton> {
     setState(() => _busy = true);
     String message;
     try {
-      message = (await AiService().describeAnimals(widget.photoId)).message;
+      final outcome = await AiService().describeAnimals(widget.photoId);
+      message = outcome.message(moderator: isAdmin());
     } catch (error, stack) {
       CrashReporting.recordError(error, stack, reason: 'describing animals');
       message = aiErrorMessage(error);
@@ -220,9 +223,9 @@ class _AnimalInfoButtonState extends State<AnimalInfoButton> {
   }
 }
 
-/// What to tell the moderator when an AI request fails. The functions word
-/// the errors they expect (a deleted photo, an image too large to send);
-/// anything else gets a general line.
+/// What to say when an AI request fails. The functions word the errors they
+/// expect (a deleted photo, an image too large to send); anything else gets
+/// a general line.
 String aiErrorMessage(Object error) {
   const fallback = 'The AI could not look at this just now. Please try again.';
   if (error is! FirebaseFunctionsException) return fallback;
@@ -234,6 +237,7 @@ String aiErrorMessage(Object error) {
   }
   return switch (error.code) {
     'not-found' ||
+    'unauthenticated' ||
     'failed-precondition' ||
     'permission-denied' ||
     'unavailable' => message,

@@ -2,9 +2,9 @@
  * Cloud Functions for Bill's Bay Area Fun Activities.
  *
  * Every new photo gets one AI look (onPhotoCreated), which records whether
- * it is safe to show and which animals are in it. Moderators then post the
- * animals as "AI Naturalist" comments, one photo at a time
- * (describeAnimals) or for every photo (describeAnimalsBatch).
+ * it is safe to show and which animals are in it. Anyone can then have a
+ * photo's animals posted as "AI Naturalist" comments (describeAnimals), and
+ * a moderator can do it for every photo at once (describeAnimalsBatch).
  *
  * With the content filter on, a flagged photo is taken down, and so is a
  * flagged comment or chat message (checkComment, checkChatMessage).
@@ -180,17 +180,26 @@ function removedPostKey(request: CallableRequest): string {
   return key;
 }
 
-/** A moderator's "More info about the animals" on one photo. */
+/**
+ * "More info about the animals" on one photo, for anyone signed in. Only a
+ * moderator's request has the model look again (see postAnimalComments).
+ */
 export const describeAnimals = onCall(
   { timeoutSeconds: 120 },
   async (request) => {
-    requireModerator(request);
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Please sign in first.");
+    }
     const photoId = request.data?.photoId;
     if (typeof photoId !== "string" || !photoId) {
       throw new HttpsError("invalid-argument", "Which photo?");
     }
     try {
-      return await postAnimalComments(photoId, analyzeWithGemini);
+      return await postAnimalComments(
+        photoId,
+        analyzeWithGemini,
+        isModerator(request.auth.token),
+      );
     } catch (error) {
       throw asHttpsError(
         error,
@@ -337,7 +346,7 @@ function requireModerator(request: CallableRequest): void {
 }
 
 /**
- * What the app is told when a moderator's request fails: the problems the
+ * What the app is told when a request fails: the problems the
  * code expects in their own words, anything else as [fallback].
  */
 function asHttpsError(
@@ -352,6 +361,6 @@ function asHttpsError(
       error.message,
     );
   }
-  logger.error("Could not carry out a moderator's request", { id, error });
+  logger.error("Could not carry out a request", { id, error });
   return new HttpsError("unavailable", fallback);
 }
