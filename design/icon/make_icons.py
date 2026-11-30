@@ -2,12 +2,15 @@
 
 Run from the repo root:
 
-    python3 -I design/icon/make_icons.py app_home_pic_chicks.jpg
+    python3 -I design/icon/make_icons.py ~/Downloads/PXL_20240421_191659801.jpg
 
-The photo stays out of git: the original carries its GPS location, and the
-icons cut from it don't. To use another photo, change CX, CY and SIDE below
-to the square you want, in the photo's own pixels, and run it again. The
-Android adaptive layer needs 1.5 times that square, so leave room around it.
+That is the night heron at Vasona Lake (also in Drive, "Photos by
+Location-Vasona Lake"). The photo stays out of git: the original carries its
+GPS location, and the icons cut from it don't. To use another photo, change
+CX, CY and SIDE below to the square you want, in the photo's own pixels, and
+run it again. The Android adaptive layer needs 1.5 times that square; where
+that runs past the photo's edge, the edge is mirrored to fill it, which only
+the layer's hidden margin shows.
 """
 import json
 import os
@@ -17,19 +20,39 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = Image.open(sys.argv[1]).convert("RGB")
-CX, CY, SIDE = 2230, 1430, 1620       # the three chicks: centre and side
+CX, CY, SIDE = 1443, 1443, 2274       # the night heron: centre and side
 LZ = Image.LANCZOS
 FONT = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
 BADGES = {"dev": ("DEV", (230, 81, 0)), "staging": ("STAGING", (21, 101, 192))}
 
 
+def mirrored(img, pad):
+    """[img] with [pad] pixels of its own edge, mirrored, all around."""
+    w, h = img.size
+    out = Image.new("RGB", (w + 2 * pad, h + 2 * pad))
+    out.paste(img, (pad, pad))
+    flip_x, flip_y = Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM
+    out.paste(img.crop((0, 0, pad, h)).transpose(flip_x), (0, pad))
+    out.paste(img.crop((w - pad, 0, w, h)).transpose(flip_x), (w + pad, pad))
+    # Top and bottom last, so they carry the mirrored sides into the corners.
+    out.paste(out.crop((0, pad, out.width, 2 * pad)).transpose(flip_y), (0, 0))
+    out.paste(out.crop((0, h, out.width, h + pad)).transpose(flip_y), (0, h + pad))
+    return out
+
+
+PAD = int(SIDE * 0.75)                # half the adaptive layer's side
+PADDED = mirrored(SRC, PAD)
+
+
 def crop(side, out):
     h = side / 2
-    return SRC.crop((CX - h, CY - h, CX + h, CY + h)).resize((out, out), LZ)
+    x, y = CX + PAD, CY + PAD
+    return PADDED.crop((x - h, y - h, x + h, y + h)).resize((out, out), LZ)
 
 
 SQUARE = crop(SIDE, 1024)                 # what shows on the home screen
 LAYER = crop(SIDE * 1.5, 1536)            # Android adaptive layer: 108dp, 72dp shown
+MASKABLE = crop(SIDE / 0.8, 1024)         # web: the square fills the middle 80%
 
 
 def font_for(size):
@@ -114,10 +137,12 @@ for scale in (1, 2, 3):
 save(rounded(SQUARE, 64), "web", "favicon.png", optimize=True)
 for px in (192, 512):
     save(rounded(SQUARE, px), "web", "icons", f"Icon-{px}.png", optimize=True)
-    save(LAYER.resize((px, px), LZ), "web", "icons", f"Icon-maskable-{px}.png", optimize=True)
+    save(MASKABLE.resize((px, px), LZ), "web", "icons", f"Icon-maskable-{px}.png", optimize=True)
 
 # ── Store listings and the source of truth ──────────────
 save(SQUARE, "design", "icon", "icon-1024.png", optimize=True)
-save(SQUARE.resize((512, 512), LZ), "design", "icon", "play-store-icon-512.png", optimize=True)
+# Play asks for a 32-bit PNG: opaque, but with an alpha channel.
+save(SQUARE.resize((512, 512), LZ).convert("RGBA"), "design", "icon", "play-store-icon-512.png",
+     optimize=True)
 save(LAYER, "design", "icon", "adaptive-background-1536.jpg", quality=92)
 print("done")
