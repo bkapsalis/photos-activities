@@ -72,7 +72,7 @@ void main() {
           'status': 'posted',
           'count': 2,
           'names': ['Great Blue Heron', 'Mallard'],
-        }).message,
+        }).message(),
         'Added 2 AI comments: Great Blue Heron, Mallard.',
       );
       expect(
@@ -80,30 +80,41 @@ void main() {
           'status': 'posted',
           'count': 1,
           'names': ['Mallard'],
-        }).message,
+        }).message(),
         'Added an AI comment about the Mallard.',
       );
     });
 
     test('says when there was nothing to add', () {
       expect(
-        AnimalInfoOutcome.fromJson({'status': 'noAnimals', 'count': 0}).message,
+        AnimalInfoOutcome.fromJson({
+          'status': 'noAnimals',
+          'count': 0,
+        }).message(),
         'The AI found no animals in this photo.',
       );
       expect(
         AnimalInfoOutcome.fromJson({
           'status': 'alreadyPosted',
-          'count': 3,
-        }).message,
-        "This photo's animals are already in the comments. Delete one to "
-        'have the AI look again.',
+          'count': 0,
+        }).message(),
+        'Already checked: the AI found no animals in this photo.',
+      );
+    });
+
+    test('tells only a moderator how to have the AI look again', () {
+      final posted = AnimalInfoOutcome.fromJson({
+        'status': 'alreadyPosted',
+        'count': 3,
+      });
+      expect(
+        posted.message(),
+        "This photo's animals are already in the comments.",
       );
       expect(
-        AnimalInfoOutcome.fromJson({
-          'status': 'alreadyPosted',
-          'count': 0,
-        }).message,
-        'Already checked: the AI found no animals in this photo.',
+        posted.message(moderator: true),
+        "This photo's animals are already in the comments. Delete one to "
+        'have the AI look again.',
       );
     });
 

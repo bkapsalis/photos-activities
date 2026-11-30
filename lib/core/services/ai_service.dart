@@ -1,8 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
-/// The moderator's AI tools. They run as Cloud Functions (functions/src):
-/// the model is paid for and the AI comments are written on the server, out
-/// of reach of anyone who is not a moderator.
+/// The AI tools. They run as Cloud Functions (functions/src): the model is
+/// paid for and the AI comments are written on the server, which decides
+/// what each person may have the AI do.
 class AiService {
   // Where the functions are deployed: REGION in functions/src/config.ts.
   static FirebaseFunctions get _functions =>
@@ -10,7 +10,8 @@ class AiService {
 
   /// Posts the animals in [photoId] as AI comments, having the AI look at
   /// the photo first if it has not yet. Once a moderator has deleted any of
-  /// them, the AI looks afresh and the missing ones are posted again. Throws
+  /// them, the AI looks afresh at the moderator's request and the missing
+  /// ones are posted again. Throws
   /// [FirebaseFunctionsException] with a message fit to show when it could
   /// not.
   Future<AnimalInfoOutcome> describeAnimals(String photoId) async {
@@ -66,17 +67,20 @@ class AnimalInfoOutcome {
     );
   }
 
-  /// What to tell the moderator.
-  String get message => switch (status) {
+  /// What to tell the person who asked. Only a [moderator] can have the AI
+  /// look again, so only they are told how.
+  String message({bool moderator = false}) => switch (status) {
     AnimalInfoStatus.posted when count == 1 =>
       'Added an AI comment about the ${names.firstOrNull ?? 'animal'}.',
     AnimalInfoStatus.posted => 'Added $count AI comments: ${names.join(', ')}.',
     AnimalInfoStatus.noAnimals => 'The AI found no animals in this photo.',
     AnimalInfoStatus.alreadyPosted when count == 0 =>
       'Already checked: the AI found no animals in this photo.',
-    AnimalInfoStatus.alreadyPosted =>
+    AnimalInfoStatus.alreadyPosted when moderator =>
       "This photo's animals are already in the comments. Delete one to have "
           'the AI look again.',
+    AnimalInfoStatus.alreadyPosted =>
+      "This photo's animals are already in the comments.",
   };
 }
 
