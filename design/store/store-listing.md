@@ -141,6 +141,7 @@ Under **App Store Connect → App Privacy**:
 | User Content → Other User Content (comments, chat) | Yes | App Functionality |
 | Location → Precise Location (only on photos taken in the app) | Yes | App Functionality |
 | Identifiers → User ID | Yes | App Functionality |
+| Identifiers → Device ID (Analytics' random ID for the app on the device) | No | Analytics |
 | Usage Data → Product Interaction | No | Analytics |
 | Diagnostics → Crash Data | Yes | App Functionality |
 | Diagnostics → Performance Data | No | Analytics |
