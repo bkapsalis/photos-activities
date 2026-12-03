@@ -83,8 +83,8 @@ Under **Store settings**:
 | Copyright | `2026 Bill Kapsalis` |
 | Primary category | **Travel** |
 | Secondary category | **Photo & Video** |
-| iPhone 6.9" screenshots | `build/store_shots/iphone-6.9/` |
-| iPad 13" screenshots | `build/store_shots/ipad-13/` |
+| iPhone 6.9" screenshots | `build/store_shots/app-store-iphone/` (7, 1320×2868) |
+| iPad 13" screenshots | `build/store_shots/app-store-ipad/` (6, 2064×2752) |
 
 Apple already searches the words in the name, so the keywords skip "Bay",
 "Area", "Fun" and "Activities". They have no spaces after the commas.
