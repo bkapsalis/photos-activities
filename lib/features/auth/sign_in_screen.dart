@@ -215,7 +215,7 @@ class _SignInScreenState extends State<SignInScreen>
                 // Google Sign-In button
                 OutlinedButton.icon(
                   onPressed: _isLoading ? null : _signInWithGoogle,
-                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  icon: const GoogleLogo(),
                   label: const Text('Continue with Google'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),

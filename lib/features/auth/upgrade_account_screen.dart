@@ -154,7 +154,7 @@ class _UpgradeAccountScreenState extends State<UpgradeAccountScreen>
                   onPressed: _isLoading
                       ? null
                       : () => _register(_authService.linkGuestWithGoogle),
-                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  icon: const GoogleLogo(),
                   label: const Text('Register with Google'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
