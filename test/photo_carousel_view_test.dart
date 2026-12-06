@@ -1,5 +1,6 @@
 import 'package:bills_bay_area/core/models/models.dart';
 import 'package:bills_bay_area/core/utils/carousel_selection.dart';
+import 'package:bills_bay_area/core/widgets/app_network_image.dart';
 import 'package:bills_bay_area/features/home/widgets/full_screen_photo_view.dart';
 import 'package:bills_bay_area/features/home/widgets/photo_carousel_view.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -281,6 +282,108 @@ void main() {
       expect(_large('p3'), findsOneWidget);
     });
 
+    testWidgets('swiping the large photo moves to the next or previous one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(testPhotos(4)));
+      await tester.pumpAndSettle();
+
+      // Leftwards, as a page is turned: the next photo.
+      await tester.drag(_large('p0'), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(_large('p1'), findsOneWidget);
+      expect(_large('p0'), findsNothing);
+      expect(find.text('Bill · 2 of 4'), findsOneWidget);
+      expect(_thumbIsSelected(tester, 'p1'), isTrue);
+      expect(_stripPage(tester), closeTo(1, 0.01));
+
+      await tester.drag(_large('p1'), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(_large('p0'), findsOneWidget);
+      expect(_thumbIsSelected(tester, 'p0'), isTrue);
+      expect(_stripPage(tester), closeTo(0, 0.01));
+    });
+
+    testWidgets('mid-swipe, the next photo comes in beside the large one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(testPhotos(3)));
+      await tester.pumpAndSettle();
+      final start = tester.getCenter(_large('p0'));
+
+      final gesture = await tester.startGesture(start);
+      await gesture.moveBy(const Offset(-20, 0)); // past the touch slop
+      await gesture.moveBy(const Offset(-200, 0));
+      await tester.pump();
+
+      // The thumbnails are cropped squares; only the large view is whole.
+      final incoming = find.byWidgetPredicate(
+        (w) =>
+            w is AppNetworkImage &&
+            w.url == 'https://example.com/p1.jpg' &&
+            w.fit == BoxFit.contain,
+      );
+      expect(incoming, findsOneWidget);
+      expect(tester.getCenter(_large('p0')).dx, lessThan(start.dx - 150));
+      expect(tester.getCenter(incoming).dx, greaterThan(start.dx));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_large('p1'), findsOneWidget);
+      expect(incoming, findsOneWidget); // now as the large photo itself
+      expect(tester.getCenter(_large('p1')).dx, closeTo(start.dx, 0.5));
+    });
+
+    testWidgets('a quick flick of the large photo moves on too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(testPhotos(3)));
+      await tester.pumpAndSettle();
+
+      await tester.fling(_large('p0'), const Offset(-60, 0), 1000);
+      await tester.pumpAndSettle();
+
+      expect(_large('p1'), findsOneWidget);
+      expect(_thumbIsSelected(tester, 'p1'), isTrue);
+    });
+
+    testWidgets('a short, slow drag of the large photo springs back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(testPhotos(3)));
+      await tester.pumpAndSettle();
+      final start = tester.getCenter(_large('p0'));
+
+      await tester.timedDrag(
+        _large('p0'),
+        const Offset(-60, 0),
+        const Duration(milliseconds: 800),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_large('p0'), findsOneWidget);
+      expect(tester.getCenter(_large('p0')).dx, closeTo(start.dx, 0.5));
+    });
+
+    testWidgets('the large photo does not swipe past either end', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(testPhotos(3)));
+      await tester.pumpAndSettle();
+
+      await tester.fling(_large('p0'), const Offset(200, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(_large('p0'), findsOneWidget);
+
+      await tester.tap(_thumb('p2'));
+      await tester.pumpAndSettle();
+      await tester.fling(_large('p2'), const Offset(-200, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(_large('p2'), findsOneWidget);
+      expect(find.text('Bill · 3 of 3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('keeps the same photo when the live list is re-sorted', (
       tester,
     ) async {
@@ -336,6 +439,19 @@ void main() {
         greaterThan(tester.getBottomLeft(place).dy),
       );
       expect(tester.getSize(place).width, greaterThan(30));
+    });
+
+    testWidgets('the heart is outlined for a photo the reader has not liked', (
+      tester,
+    ) async {
+      // No Firebase here, so nobody is signed in and nothing is liked. The
+      // carousel once showed a filled heart for every photo.
+      await tester.pumpWidget(_app([testPhoto(0, hearts: 4)]));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(Icons.favorite), findsNothing);
+      expect(find.text('4'), findsOneWidget);
     });
 
     testWidgets('a photo that fails to load shows the error state', (

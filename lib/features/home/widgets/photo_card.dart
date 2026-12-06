@@ -50,11 +50,17 @@ class PhotoCard extends StatelessWidget {
                   : 1.2,
             ),
 
-            // Location pill (top-left)
+            // Location pill (top-left). It stops short of the ⋮ — the dot
+            // is 42 from the card's right edge (6 inset + 12 of the 48 tap
+            // target + 24 dot) — and a name too long for that scrolls.
             Positioned(
               top: 10,
               left: 10,
-              child: LocationPill(locationName: photo.location.name),
+              right: 46,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LocationPill(locationName: photo.location.name),
+              ),
             ),
 
             // Edit / Delete Menu (top-right), for the owner or a moderator
