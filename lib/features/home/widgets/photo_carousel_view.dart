@@ -10,12 +10,14 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/carousel_selection.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/like_button.dart';
 import '../../../core/widgets/shared_widgets.dart';
 import 'carousel_momentum_physics.dart';
 import 'full_screen_photo_view.dart';
 
 /// The carousel layout: a strip of thumbnails, with whichever one is centred
-/// shown large beneath it at its own proportions.
+/// shown large beneath it at its own proportions. The large photo can also be
+/// swiped sideways to the next or previous one.
 ///
 /// Takes the same already-filtered, already-sorted list the grid does, so the
 /// two layouts can never disagree about which photos a tab contains.
@@ -57,8 +59,13 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
   final _selected = ValueNotifier<int>(0);
   String? _selectedId;
 
-  /// The thumbnail a tap is currently sliding to the centre, if any.
+  /// The thumbnail a tap, or a swipe of the large photo, is currently
+  /// sliding to the centre, if any.
   int? _tapTarget;
+
+  /// Whether the large photo was last changed by swiping it. See
+  /// [_LargePhoto.keepPreviousWhileLoading].
+  bool _swiped = false;
 
   static const _gap = 10.0;
 
@@ -99,13 +106,15 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
     super.dispose();
   }
 
-  void _select(int index) {
+  void _select(int index, {bool swiped = false}) {
+    _swiped = swiped;
     _selected.value = index;
     _selectedId = widget.photos.isEmpty ? null : widget.photos[index].id;
   }
 
   void _onPageChanged(int index, CarouselPageChangedReason _) {
-    // A tap has already chosen its photo before the strip starts moving, so
+    // A tap or swipe has already chosen its photo before the strip starts
+    // moving, so
     // the pages it passes on the way are skipped — following them would
     // flash each one through the large view.
     //
@@ -122,9 +131,11 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
     _select(index);
   }
 
-  Future<void> _onThumbnailTap(int index) async {
+  /// Shows photo [index] large straight away and slides its thumbnail to the
+  /// centre: for a tap on a thumbnail, or a swipe of the large photo.
+  Future<void> _goTo(int index, {bool swiped = false}) async {
     if (index == _selected.value) return;
-    _select(index);
+    _select(index, swiped: swiped);
     _tapTarget = index;
     await _slider.animateToPage(
       index,
@@ -135,6 +146,8 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
     // reaches the target page.
     if (_tapTarget == index) _tapTarget = null;
   }
+
+  void _step(int delta) => _goTo(_selected.value + delta, swiped: true);
 
   /// Thumbnail edge length. Fixed sizes rather than a fraction of the width,
   /// so a wide desktop window gets more thumbnails, not enormous ones.
@@ -193,7 +206,7 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
                     selected: _selected,
                     size: thumb,
                     gap: _gap,
-                    onTap: () => _onThumbnailTap(index),
+                    onTap: () => _goTo(index),
                   ),
                 ),
               ),
@@ -201,8 +214,9 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
             Expanded(
               child: ValueListenableBuilder<int>(
                 valueListenable: _selected,
-                builder: (context, index, _) {
-                  final photo = photos[index.clamp(0, photos.length - 1)];
+                builder: (context, selected, _) {
+                  final index = selected.clamp(0, photos.length - 1);
+                  final photo = photos[index];
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -216,9 +230,17 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
                             : () => widget.onPhotoTap!(photo.id),
                       ),
                       Expanded(
-                        child: Padding(
+                        child: _SwipeBetween(
+                          previous: index > 0 ? photos[index - 1] : null,
+                          next: index < photos.length - 1
+                              ? photos[index + 1]
+                              : null,
+                          onStep: _step,
                           padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
-                          child: _LargePhoto(photo: photo),
+                          child: _LargePhoto(
+                            photo: photo,
+                            keepPreviousWhileLoading: !_swiped,
+                          ),
                         ),
                       ),
                     ],
@@ -407,7 +429,7 @@ class _Caption extends StatelessWidget {
             ],
           ),
         ),
-        HeartCount(count: photo.heartCount),
+        LikeButton(photoId: photo.id, count: photo.heartCount),
       ],
     );
   }
@@ -416,7 +438,17 @@ class _Caption extends StatelessWidget {
 class _LargePhoto extends StatelessWidget {
   final PhotoPost photo;
 
-  const _LargePhoto({required this.photo});
+  /// On while the strip moves the selection, so the photo it leaves stays up
+  /// until the next has loaded. Off after a swipe: the new photo has then
+  /// already slid into place beside the old one, and the package fades the
+  /// old one out on top of it even when the new one is ready, which would
+  /// leave a ghost of the photo just swiped away.
+  final bool keepPreviousWhileLoading;
+
+  const _LargePhoto({
+    required this.photo,
+    required this.keepPreviousWhileLoading,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -432,8 +464,146 @@ class _LargePhoto extends StatelessWidget {
       child: AppNetworkImage(
         photo.imageUrl,
         fit: BoxFit.contain,
-        keepPreviousWhileLoading: true,
+        keepPreviousWhileLoading: keepPreviousWhileLoading,
       ),
+    );
+  }
+}
+
+/// Lets the large photo be swiped sideways to the next or previous one.
+///
+/// The photo follows the finger with its neighbour coming in beside it, as
+/// in a pager. A drag past a fifth of the width, or a flick, moves on and
+/// [onStep] makes the neighbour the selected photo; a shorter one springs
+/// back. At the first or last photo it gives only a little and springs back,
+/// so it is plain there is nothing further that way.
+///
+/// Built by hand rather than as a PageView so the large photo stays the one
+/// image widget whose picture changes in place, which is what lets the strip
+/// glide through photos without a placeholder flashing between each.
+class _SwipeBetween extends StatefulWidget {
+  final PhotoPost? previous;
+  final PhotoPost? next;
+
+  /// Called with 1 to move to [next], -1 for [previous].
+  final ValueChanged<int> onStep;
+  final EdgeInsets padding;
+
+  /// The selected photo.
+  final Widget child;
+
+  const _SwipeBetween({
+    required this.previous,
+    required this.next,
+    required this.onStep,
+    required this.padding,
+    required this.child,
+  });
+
+  @override
+  State<_SwipeBetween> createState() => _SwipeBetweenState();
+}
+
+class _SwipeBetweenState extends State<_SwipeBetween>
+    with SingleTickerProviderStateMixin {
+  /// How far the photo is dragged sideways; negative is towards [next].
+  late final _offset = AnimationController.unbounded(vsync: this);
+  double _width = 0;
+
+  static const _flingVelocity = 300.0;
+  static const _settle = Duration(milliseconds: 250);
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final delta = details.primaryDelta!;
+    final dx = _offset.value + delta;
+    final open = dx < 0 ? widget.next != null : widget.previous != null;
+    // Past either end it moves a third as far as the finger.
+    _offset.value = open ? dx : _offset.value + delta / 3;
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final dx = _offset.value;
+    // A flick goes the way it was flicked; a slow drag by how far it got.
+    final step = velocity.abs() >= _flingVelocity
+        ? (velocity < 0 ? 1 : -1)
+        : dx.abs() >= _width / 5
+        ? (dx < 0 ? 1 : -1)
+        : 0;
+    final neighbour = step > 0
+        ? widget.next
+        : step < 0
+        ? widget.previous
+        : null;
+    if (neighbour != null) {
+      // The neighbour becomes the selected photo right where it is, and the
+      // old one its neighbour on the other side, so nothing visibly moves;
+      // then both slide the rest of the way. The caption and the strip
+      // follow at once rather than after the slide.
+      widget.onStep(step);
+      _offset.value = dx + step * _width;
+    }
+    _settleBack();
+  }
+
+  void _settleBack() =>
+      _offset.animateTo(0, duration: _settle, curve: Curves.easeOutCubic);
+
+  Widget _place(double dx, Widget child) => Transform.translate(
+    offset: Offset(dx, 0),
+    child: Padding(padding: widget.padding, child: child),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _width = constraints.maxWidth;
+        return GestureDetector(
+          // opaque: a swipe that starts in the margin around the photo counts.
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => _offset.stop(),
+          onHorizontalDragUpdate: _onDragUpdate,
+          onHorizontalDragEnd: _onDragEnd,
+          onHorizontalDragCancel: _settleBack,
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: _offset,
+              child: widget.child,
+              builder: (context, child) {
+                final dx = _offset.value;
+                final neighbour = dx < 0
+                    ? widget.next
+                    : dx > 0
+                    ? widget.previous
+                    : null;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // First, so it keeps its place in the Stack — and its
+                    // loaded image — as the neighbour comes and goes.
+                    _place(dx, child!),
+                    if (neighbour != null)
+                      _place(
+                        dx < 0 ? dx + _width : dx - _width,
+                        AppNetworkImage(
+                          neighbour.imageUrl,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }

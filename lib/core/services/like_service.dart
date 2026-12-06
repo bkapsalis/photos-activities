@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import 'analytics_service.dart';
@@ -27,6 +28,9 @@ class LikeService {
   static ValueListenable<Set<String>> get likedPhotoIds {
     final existing = _liked;
     if (existing != null) return existing;
+    // No Firebase, as in a widget test: nobody can be signed in, so nothing
+    // is liked. Not kept, so the real listener starts once Firebase is up.
+    if (Firebase.apps.isEmpty) return ValueNotifier(const <String>{});
 
     final liked = _liked = ValueNotifier(const <String>{});
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? likes;

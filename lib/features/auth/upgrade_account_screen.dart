@@ -5,6 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/chat_history_service.dart';
 import '../../core/theme/app_colors.dart';
+import 'auth_widgets.dart';
 
 /// Turns the current guest session into a permanent account.
 ///
@@ -153,7 +154,7 @@ class _UpgradeAccountScreenState extends State<UpgradeAccountScreen>
                   onPressed: _isLoading
                       ? null
                       : () => _register(_authService.linkGuestWithGoogle),
-                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  icon: const GoogleLogo(),
                   label: const Text('Register with Google'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -208,19 +209,7 @@ class _UpgradeAccountScreenState extends State<UpgradeAccountScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                  ),
-                ),
+                PasswordField(controller: _passwordController),
                 const SizedBox(height: 16),
 
                 if (_error != null)

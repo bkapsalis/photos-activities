@@ -80,17 +80,156 @@ class LocationPill extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           Flexible(
-            child: Text(
+            child: AutoScrollText(
               locationName,
               style: const TextStyle(
                 color: AppColors.pillText,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One line of text that scrolls sideways on a loop when it is too long for
+/// its space, so a long place name can still be read in full: it rests at
+/// the start, slides left until the start comes round again, and rests.
+/// Text that fits stays still, and so does everything when the phone is set
+/// to remove animations (it ends in "…" then).
+class AutoScrollText extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+
+  const AutoScrollText(this.text, {super.key, this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Measured the way Text will draw it.
+        var style = DefaultTextStyle.of(context).style.merge(this.style);
+        if (MediaQuery.boldTextOf(context)) {
+          style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+        }
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final textWidth = painter.width;
+        painter.dispose();
+
+        if (textWidth <= constraints.maxWidth ||
+            (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+          return Text(
+            text,
+            style: style,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+          );
+        }
+        return _ScrollingText(text: text, style: style, textWidth: textWidth);
+      },
+    );
+  }
+}
+
+class _ScrollingText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final double textWidth;
+
+  const _ScrollingText({
+    required this.text,
+    required this.style,
+    required this.textWidth,
+  });
+
+  @override
+  State<_ScrollingText> createState() => _ScrollingTextState();
+}
+
+class _ScrollingTextState extends State<_ScrollingText>
+    with SingleTickerProviderStateMixin {
+  /// Space between the end of the text and its next copy.
+  static const _gap = 24.0;
+  static const _rest = Duration(seconds: 2);
+  static const _pixelsPerSecond = 30.0;
+
+  late final AnimationController _controller = AnimationController(vsync: this);
+
+  /// How far one loop moves: once the copy sits where the text began, the
+  /// jump back to the start can't be seen.
+  double get _lap => widget.textWidth + _gap;
+
+  Duration get _slide =>
+      Duration(milliseconds: (_lap / _pixelsPerSecond * 1000).round());
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(_ScrollingText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.textWidth != widget.textWidth) _start();
+  }
+
+  void _start() {
+    _controller
+      ..duration = _rest + _slide
+      ..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slide = Interval(
+      _rest.inMilliseconds / _controller.duration!.inMilliseconds,
+      1,
+    );
+    final line = Text(
+      widget.text,
+      style: widget.style,
+      maxLines: 1,
+      softWrap: false,
+    );
+    // Its own layer, so each frame repaints just the text and not the photo
+    // card around it.
+    return RepaintBoundary(
+      child: UnconstrainedBox(
+        constrainedAxis: Axis.vertical,
+        alignment: AlignmentDirectional.centerStart,
+        clipBehavior: Clip.hardEdge,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(-_lap * slide.transform(_controller.value), 0),
+            child: child,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              line,
+              const SizedBox(width: _gap),
+              // A screen reader reads the name once.
+              ExcludeSemantics(child: line),
+            ],
+          ),
+        ),
       ),
     );
   }

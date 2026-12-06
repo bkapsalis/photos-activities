@@ -83,8 +83,8 @@ Under **Store settings**:
 | Copyright | `2026 Bill Kapsalis` |
 | Primary category | **Travel** |
 | Secondary category | **Photo & Video** |
-| iPhone 6.9" screenshots | `build/store_shots/iphone-6.9/` |
-| iPad 13" screenshots | `build/store_shots/ipad-13/` |
+| iPhone 6.9" screenshots | `build/store_shots/app-store-iphone/` (7, 1320×2868) |
+| iPad 13" screenshots | `build/store_shots/app-store-ipad/` (6, 2064×2752) |
 
 Apple already searches the words in the name, so the keywords skip "Bay",
 "Area", "Fun" and "Activities". They have no spaces after the commas.
@@ -141,6 +141,7 @@ Under **App Store Connect → App Privacy**:
 | User Content → Other User Content (comments, chat) | Yes | App Functionality |
 | Location → Precise Location (only on photos taken in the app) | Yes | App Functionality |
 | Identifiers → User ID | Yes | App Functionality |
+| Identifiers → Device ID (Analytics' random ID for the app on the device) | No | Analytics |
 | Usage Data → Product Interaction | No | Analytics |
 | Diagnostics → Crash Data | Yes | App Functionality |
 | Diagnostics → Performance Data | No | Analytics |
