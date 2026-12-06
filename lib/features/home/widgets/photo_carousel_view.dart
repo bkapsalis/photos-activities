@@ -10,6 +10,7 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/carousel_selection.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/like_button.dart';
 import '../../../core/widgets/shared_widgets.dart';
 import 'carousel_momentum_physics.dart';
 import 'full_screen_photo_view.dart';
@@ -407,7 +408,7 @@ class _Caption extends StatelessWidget {
             ],
           ),
         ),
-        HeartCount(count: photo.heartCount),
+        LikeButton(photoId: photo.id, count: photo.heartCount),
       ],
     );
   }

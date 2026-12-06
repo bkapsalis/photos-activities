@@ -338,6 +338,19 @@ void main() {
       expect(tester.getSize(place).width, greaterThan(30));
     });
 
+    testWidgets('the heart is outlined for a photo the reader has not liked', (
+      tester,
+    ) async {
+      // No Firebase here, so nobody is signed in and nothing is liked. The
+      // carousel once showed a filled heart for every photo.
+      await tester.pumpWidget(_app([testPhoto(0, hearts: 4)]));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(Icons.favorite), findsNothing);
+      expect(find.text('4'), findsOneWidget);
+    });
+
     testWidgets('a photo that fails to load shows the error state', (
       tester,
     ) async {
