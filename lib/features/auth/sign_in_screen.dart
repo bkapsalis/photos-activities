@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../safety/community_rules.dart';
+import 'auth_widgets.dart';
 
 class SignInScreen extends StatefulWidget {
   final VoidCallback onSignedIn;
@@ -276,19 +277,7 @@ class _SignInScreenState extends State<SignInScreen>
                 const SizedBox(height: 12),
 
                 // Password field
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                  ),
-                ),
+                PasswordField(controller: _passwordController),
                 const SizedBox(height: 16),
 
                 // Error message
