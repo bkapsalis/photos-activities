@@ -36,6 +36,11 @@ class _PhotoMapViewState extends State<PhotoMapView> {
   /// The size the pins were last framed for; see [_refitOnResize].
   Size? _mapSize;
 
+  /// Set when the reader closes the "no precise location" notice. It stays
+  /// closed while the map is open, even across location tabs, and comes
+  /// back the next time the Map tab is opened.
+  bool _noticeDismissed = false;
+
   List<PhotoPost> get _mappable =>
       widget.photos.where((p) => p.location.hasCoordinates).toList();
 
@@ -267,11 +272,17 @@ class _PhotoMapViewState extends State<PhotoMapView> {
   }
 
   Widget _buildMap() {
+    final showNotice = _unmappable > 0 && !_noticeDismissed;
     return Stack(
       children: [
         GoogleMap(
           initialCameraPosition: _initialCamera,
           markers: _markers,
+          // Keeps the pin framing (and Android's compass) below the notice,
+          // which otherwise hid whichever pin was furthest north. 60 is the
+          // notice's 12 offset plus its 48 height at normal text size. The
+          // web ignores map padding; there the notice can be closed instead.
+          padding: EdgeInsets.only(top: showNotice ? 60 : 0),
           myLocationButtonEnabled: false,
           mapToolbarEnabled: false,
           onMapCreated: (controller) {
@@ -279,40 +290,60 @@ class _PhotoMapViewState extends State<PhotoMapView> {
             _fitToPins(controller);
           },
         ),
-        if (_building)
-          const Positioned(
-            top: 12,
-            right: 12,
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-          ),
-        if (_unmappable > 0)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
-            child: Material(
-              elevation: 2,
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Text(
-                  '$_unmappable of ${widget.photos.length} photos have no '
-                  'precise location and are not shown.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+        // Everything laid over the map goes along the top. The bottom
+        // corners belong to the map itself: Android and the web draw the
+        // zoom buttons bottom right and the Google logo bottom left, and the
+        // notice used to sit on both. Map padding can't lift them clear,
+        // because the web ignores it.
+        Positioned(
+          top: 12,
+          left: 12,
+          right: 12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (showNotice)
+                Material(
+                  elevation: 2,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '$_unmappable of ${widget.photos.length} photos '
+                            'have no precise location and are not shown.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          color: AppColors.textSecondary,
+                          tooltip: 'Hide this notice',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () =>
+                              setState(() => _noticeDismissed = true),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              if (_building)
+                Padding(
+                  padding: EdgeInsets.only(top: showNotice ? 8 : 0),
+                  child: const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
