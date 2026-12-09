@@ -4,6 +4,7 @@ import '../../../core/data/mock_data.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/firestore_service.dart';
+import '../../../core/utils/photo_search.dart';
 import '../../../core/utils/photo_sorting.dart';
 import '../../explore/explore_view.dart';
 import '../../map/photo_map_view.dart';
@@ -21,6 +22,7 @@ import 'location_tab_bar.dart';
 import 'map_toggle.dart';
 import 'photo_feed_view.dart';
 import 'photo_masonry_grid.dart';
+import 'search_elsewhere.dart';
 import 'upload_images_dialog.dart';
 import 'upload_photo_dialog.dart';
 import 'view_mode_toggle_button.dart';
@@ -312,16 +314,7 @@ class _WebHomeLayoutState extends State<WebHomeLayout> {
                             // Apply search filter
                             if (_searchQuery.isNotEmpty) {
                               photos = photos
-                                  .where(
-                                    (p) =>
-                                        p.location.name.toLowerCase().contains(
-                                          _searchQuery,
-                                        ) ||
-                                        (p.location.region
-                                                ?.toLowerCase()
-                                                .contains(_searchQuery) ??
-                                            false),
-                                  )
+                                  .where((p) => matchesSearch(p, _searchQuery))
                                   .toList();
                             }
 
@@ -330,6 +323,8 @@ class _WebHomeLayoutState extends State<WebHomeLayout> {
 
                             return _WebPhotoGrid(
                               category: currentCategory,
+                              categoryIndex: widget.selectedCategoryIndex,
+                              onCategoryChanged: widget.onCategoryChanged,
                               photos: photos,
                               searchQuery: _searchQuery,
                               tabs: tabs,
@@ -848,6 +843,10 @@ class _WebSidebar extends StatelessWidget {
 
 class _WebPhotoGrid extends StatelessWidget {
   final String category;
+  final int categoryIndex;
+
+  /// For "No photos match", to go where the search does find photos.
+  final ValueChanged<int> onCategoryChanged;
   final List<PhotoPost> photos;
   final String searchQuery;
   final LocationTabs tabs;
@@ -878,6 +877,8 @@ class _WebPhotoGrid extends StatelessWidget {
 
   const _WebPhotoGrid({
     required this.category,
+    required this.categoryIndex,
+    required this.onCategoryChanged,
     required this.photos,
     this.searchQuery = '',
     required this.tabs,
@@ -985,13 +986,22 @@ class _WebPhotoGrid extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(
                           searchQuery.isNotEmpty
-                              ? 'No photos match "$searchQuery"'
+                              ? 'No photos match "$searchQuery" in ${activeLocation ?? category}'
                               : 'No photos yet in ${activeLocation ?? category}',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
+                          textAlign: TextAlign.center,
                         ),
+                        if (searchQuery.isNotEmpty)
+                          SearchElsewhere(
+                            query: searchQuery,
+                            categoryIndex: categoryIndex,
+                            location: activeLocation,
+                            onCategoryChanged: onCategoryChanged,
+                            onAllLocations: () => onLocationChanged(null),
+                          ),
                         if (searchQuery.isEmpty)
                           UploadAccess(
                             builder: (context, canUpload) => !canUpload
