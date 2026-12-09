@@ -11,6 +11,7 @@ import {
   isTextFlagged,
   parseAnalysis,
   parseTextVerdict,
+  RESPONSE_SCHEMA,
 } from "./analysis";
 import { removedKey } from "./moderation";
 import { storageLocation } from "./photos";
@@ -46,6 +47,16 @@ describe("parseAnalysis", () => {
         ),
       BadModelAnswer,
     );
+  });
+
+  it("keeps the name and description but not what the model saw", () => {
+    const result = parseAnalysis(
+      JSON.stringify({
+        safety: safe,
+        animals: [{ seen: "Green back, pink throat.", ...hummingbird }],
+      }),
+    );
+    assert.deepEqual(result.animals, [hummingbird]);
   });
 
   it("drops animals without a name or description, and repeats", () => {
@@ -127,6 +138,22 @@ describe("buildPrompt", () => {
 
   it("copes with no location", () => {
     assert.match(buildPrompt({}), /taken in the San Francisco Bay Area/);
+  });
+
+  it("asks for what is seen, before the name, and holds the note to it", () => {
+    const prompt = buildPrompt({});
+    assert.ok(prompt.indexOf('"seen"') < prompt.indexOf('"commonName"'));
+    assert.match(
+      prompt,
+      /never give it colours or markings that the one in the photo does not/,
+    );
+  });
+});
+
+describe("RESPONSE_SCHEMA", () => {
+  it("has the model describe what it sees before naming the animal", () => {
+    const order = RESPONSE_SCHEMA.properties?.animals?.items?.propertyOrdering;
+    assert.deepEqual(order?.slice(0, 2), ["seen", "commonName"]);
   });
 });
 

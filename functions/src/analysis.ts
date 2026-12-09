@@ -74,6 +74,12 @@ export const RESPONSE_SCHEMA: Schema = {
       items: {
         type: Type.OBJECT,
         properties: {
+          // Written first, so the name and description that follow are
+          // drawn from what is in the photo. With thinking at its minimum
+          // this is the model's only look before it names the animal; one
+          // note gave a white egret the orange head of breeding plumage.
+          // Not kept: parseAnalysis drops it.
+          seen: { type: Type.STRING },
           commonName: { type: Type.STRING },
           scientificName: { type: Type.STRING },
           confidence: {
@@ -83,8 +89,15 @@ export const RESPONSE_SCHEMA: Schema = {
           },
           description: { type: Type.STRING },
         },
-        required: ["commonName", "scientificName", "confidence", "description"],
+        required: [
+          "seen",
+          "commonName",
+          "scientificName",
+          "confidence",
+          "description",
+        ],
         propertyOrdering: [
+          "seen",
           "commonName",
           "scientificName",
           "confidence",
@@ -121,10 +134,11 @@ Answer two questions about the photo.
 - "reason": when anything is true, a few words on what you saw; otherwise "".
 
 2. "animals": every kind of real, living animal you can see: birds, mammals, reptiles, amphibians, fish, insects, spiders and others, wild or domestic. Leave out people, and statues, drawings, toys, signs or pictures of animals. List each kind once, however many of it there are. If there are none, return an empty list.
-- "commonName": its usual English name, such as "Anna's Hummingbird". For a pet or farm animal, the breed if it is clear, such as "Golden Retriever"; otherwise, such as "Domestic Dog".
-- "scientificName": the species, such as "Calypte anna". If you cannot tell the species, give the genus followed by "sp.", such as "Larus sp.", and use a general common name, such as "Gull".
-- "confidence": "high", "medium" or "low": how sure you are of the identification.
-- "description": 3 or 4 plain sentences for a curious visitor: how to recognise it, what it eats or does, and where it lives, including in the Bay Area when that is relevant. Only facts you are sure of. Describe the kind of animal, not this photo.`;
+- "seen": first, what it looks like in this photo: its size and shape, the colours of its body, head, bill or beak, legs and feet, and any markings. Only what is actually visible.
+- "commonName": what it is, judged from what you saw rather than from what is usual at this place. Where similar species differ in a detail, check that detail: white egrets, for example, differ in size and in the colour of the bill, legs and feet. Give its usual English name, such as "Anna's Hummingbird". For a pet or farm animal, the breed if it is clear, such as "Golden Retriever"; otherwise, such as "Domestic Dog".
+- "scientificName": the species, such as "Calypte anna". If what you can see does not settle the species, give the genus followed by "sp.", such as "Larus sp.", and use a general common name, such as "Gull"; if even the genus is unclear, give the family, such as "Ardeidae", with a name such as "Egret".
+- "confidence": "high", "medium" or "low": how sure you are of the identification. "high" only when the details that set it apart from similar species can be seen clearly.
+- "description": 3 or 4 plain sentences for a curious visitor: how to recognise it, what it eats or does, and where it lives, including in the Bay Area when that is relevant. Only facts you are sure of. Describe the kind of animal rather than this photo, but never give it colours or markings that the one in the photo does not have. Where the species looks different by season, age or sex, describe the look it has here; mention another look only as one, such as "In spring, adults grow orange plumes."`;
 }
 
 /** Thrown when the model's answer is not the JSON that was asked for. */
