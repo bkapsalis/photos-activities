@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/data/mock_data.dart';
 import '../../../core/services/firestore_service.dart';
+import '../../../core/utils/photo_search.dart';
 import '../../../core/utils/photo_sorting.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shared_widgets.dart';
@@ -19,6 +20,7 @@ import 'location_tab_bar.dart';
 import 'map_toggle.dart';
 import 'photo_feed_view.dart';
 import 'photo_masonry_grid.dart';
+import 'search_elsewhere.dart';
 import 'view_mode_toggle_button.dart';
 
 class MobileHomeLayout extends StatefulWidget {
@@ -448,14 +450,7 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                 if (_searchQuery.isNotEmpty) {
                                   photos = photos
                                       .where(
-                                        (p) =>
-                                            p.location.name
-                                                .toLowerCase()
-                                                .contains(_searchQuery) ||
-                                            (p.location.region
-                                                    ?.toLowerCase()
-                                                    .contains(_searchQuery) ??
-                                                false),
+                                        (p) => matchesSearch(p, _searchQuery),
                                       )
                                       .toList();
                                 }
@@ -496,6 +491,16 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                                 scopeLabel:
                                                     activeLocation ??
                                                     currentCategory,
+                                                elsewhere: SearchElsewhere(
+                                                  query: _searchQuery,
+                                                  categoryIndex: widget
+                                                      .selectedCategoryIndex,
+                                                  location: activeLocation,
+                                                  onCategoryChanged:
+                                                      widget.onCategoryChanged,
+                                                  onAllLocations: () =>
+                                                      _changeLocation(null),
+                                                ),
                                               )
                                             : PhotoFeedView(
                                                 mode: widget.viewMode,
@@ -635,7 +640,14 @@ class _EmptyFeed extends StatelessWidget {
   final String searchQuery;
   final String scopeLabel;
 
-  const _EmptyFeed({required this.searchQuery, required this.scopeLabel});
+  /// Where else the search finds photos; shown only while searching.
+  final Widget elsewhere;
+
+  const _EmptyFeed({
+    required this.searchQuery,
+    required this.scopeLabel,
+    required this.elsewhere,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -653,11 +665,12 @@ class _EmptyFeed extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               searchQuery.isNotEmpty
-                  ? 'No photos match "$searchQuery"'
+                  ? 'No photos match "$searchQuery" in $scopeLabel'
                   : 'No photos yet in $scopeLabel',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               textAlign: TextAlign.center,
             ),
+            if (searchQuery.isNotEmpty) elsewhere,
             if (searchQuery.isEmpty)
               UploadAccess(
                 builder: (context, canUpload) => !canUpload

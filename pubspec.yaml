@@ -2,7 +2,7 @@ name: bills_bay_area
 description: "Bill's Bay Area Fun Activities - Photo-sharing app for local guides"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.1+1
 
 environment:
   sdk: ^3.9.0
