@@ -17,7 +17,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['bkapsalis@gmail.com'];
+        && request.auth.token.get('email', '') in ['bkapsalis@gmail.com', 'billpics234@gmail.com'];
     }
 
     // Until config/app sets uploadsOpen, only moderators may add photos;
@@ -321,6 +321,16 @@ service cloud.firestore {
     match /blockedContent/{key} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // ── Preferences: users/{uid} ───────────────────────
+    // Settings that follow someone to their other devices: for now grid or
+    // carousel. Only theirs to see; deleting the account removes it.
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['photoViewMode'])
+        && request.resource.data.photoViewMode in ['masonry', 'carousel'];
     }
 
     // ── Notices: users/{uid}/notices/{noticeId} ────────

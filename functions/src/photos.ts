@@ -36,6 +36,11 @@ export interface StoredAnalysis {
     count: number;
     commentIds: string[];
   };
+  /**
+   * When someone other than a moderator had the model look again, which
+   * each photo allows once (see postAnimalComments).
+   */
+  secondLookAt?: Timestamp;
 }
 
 /** What happened when someone asked for a photo's animals. */
@@ -161,9 +166,13 @@ export async function analyzePhoto(
  * covers are posted: that is how a deleted comment is regenerated. Two
  * requests at once post only once.
  *
- * Only a moderator ([byModerator]) gets that fresh look. Anyone else gets
- * what the one look found, the one every photo has when it is posted, so
- * however often they ask, it costs nothing more.
+ * A moderator ([byModerator]) gets that fresh look every time. Anyone else
+ * gets what the look when the photo was posted found, and one fresh look
+ * per photo when that would show them no animal at all: the first look
+ * missed it, or a moderator deleted its comment and nobody had it written
+ * again. Either way the app would tell them there are no animals, which a
+ * tester saw on a clear heron. So however often anyone asks, a photo costs
+ * at most one look more.
  */
 export async function postAnimalComments(
   photoId: string,
@@ -184,7 +193,10 @@ export async function postAnimalComments(
     if (ids.length > 0 && kept.length === ids.length) {
       return alreadyPosted(existing);
     }
-    if (!byModerator) {
+    if (
+      !byModerator &&
+      (kept.length > 0 || !(await claimSecondLook(photoId)))
+    ) {
       return {
         status: "alreadyPosted",
         count: kept.length,
@@ -193,6 +205,17 @@ export async function postAnimalComments(
     }
     // A fresh look, not the answer behind the comments that were deleted.
     await analyzePhoto(photoId, photo.data()!, analyze);
+  } else if (
+    !byModerator &&
+    existing?.status === "done" &&
+    (existing.animals ?? []).length === 0
+  ) {
+    // The look when it was posted found no animals, and someone is asking
+    // about them, so it may have missed one. (A moderator asking again
+    // gets a fresh look above; the batch keeps the look it has.)
+    if (await claimSecondLook(photoId)) {
+      await analyzePhoto(photoId, photo.data()!, analyze);
+    }
   } else if (existing?.status !== "done") {
     // A failed look is retried by a moderator, so a photo the model keeps
     // failing on cannot run up a bill.
@@ -269,6 +292,24 @@ export async function postAnimalComments(
       count: kept.length,
       names: kept.flatMap((snap) => snap.get("animal.commonName") ?? []),
     };
+  });
+}
+
+/**
+ * Whether someone other than a moderator may have the model look at the
+ * photo again: true the first time only. Two requests at once still get
+ * one look between them.
+ */
+async function claimSecondLook(photoId: string): Promise<boolean> {
+  return db().runTransaction(async (tx) => {
+    const snap = await tx.get(analysisRef(photoId));
+    if (snap.get("secondLookAt")) return false;
+    tx.set(
+      analysisRef(photoId),
+      { secondLookAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    return true;
   });
 }
 

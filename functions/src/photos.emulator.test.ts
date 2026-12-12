@@ -280,7 +280,31 @@ describe("posting AI comments", { skip: !emulated }, () => {
     assert.equal((await comments("p1")).size, 1);
   });
 
-  it("never looks again for anyone else", async () => {
+  it("looks once more for anyone else rather than show no animals", async () => {
+    // Found nothing when posted, and nobody had asked.
+    await addPhoto("p1");
+    await analyzePhoto("p1", await photo("p1"), fakeModel([]));
+    // Found nothing when asked.
+    await addPhoto("p2");
+    await postAnimalComments("p2", fakeModel([]));
+    // Its only comment deleted by a moderator, and not written again.
+    await addPhoto("p3");
+    await postAnimalComments("p3", fakeModel([heron]));
+    await deleteComment("p3", "Great Blue Heron");
+    const model = fakeModel([heron]);
+
+    for (const id of ["p1", "p2", "p3"]) {
+      assert.deepEqual(
+        await postAnimalComments(id, model, false),
+        { status: "posted", count: 1, names: ["Great Blue Heron"] },
+        id,
+      );
+      assert.equal((await comments(id)).size, 1, id);
+    }
+    assert.equal(model.calls, 3);
+  });
+
+  it("never looks a second time for anyone else", async () => {
     await addPhoto("p1");
     await addPhoto("p2");
     await postAnimalComments("p1", fakeModel([heron, squirrel]));
@@ -288,18 +312,40 @@ describe("posting AI comments", { skip: !emulated }, () => {
     await deleteComment("p1", "Great Blue Heron");
     const model = fakeModel([heron, squirrel]);
 
+    // Something is still in the comments, so no fresh look.
     const deleted = await postAnimalComments("p1", model, false);
-    const none = await postAnimalComments("p2", model, false);
-
     assert.deepEqual(deleted, {
       status: "alreadyPosted",
       count: 1,
       names: ["Western Gray Squirrel"],
     });
-    assert.deepEqual(none, { status: "alreadyPosted", count: 0, names: [] });
     assert.equal(model.calls, 0);
-    assert.equal((await comments("p1")).size, 1);
+
+    const blind = fakeModel([]);
+    assert.equal(
+      (await postAnimalComments("p2", blind, false)).status,
+      "noAnimals",
+    );
+    const none = await postAnimalComments("p2", model, false);
+
+    assert.deepEqual(none, { status: "alreadyPosted", count: 0, names: [] });
+    assert.equal(blind.calls, 1);
+    assert.equal(model.calls, 0);
     assert.equal((await comments("p2")).size, 0);
+  });
+
+  it("looks once more for two people asking at once", async () => {
+    await addPhoto("p1");
+    await postAnimalComments("p1", fakeModel([]));
+    const model = fakeModel([heron]);
+
+    await Promise.all([
+      postAnimalComments("p1", model, false),
+      postAnimalComments("p1", model, false),
+    ]);
+
+    assert.equal(model.calls, 1);
+    assert.equal((await comments("p1")).size, 1);
   });
 
   it("leaves a failed look for a moderator to retry", async () => {

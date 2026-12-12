@@ -9,6 +9,7 @@ import '../../core/utils/user_action.dart';
 import '../../core/widgets/live_data.dart';
 import '../../core/widgets/shared_widgets.dart';
 import '../chat/widgets/chat_widgets.dart';
+import 'top_photos.dart';
 
 /// Posts [text] to a location's chat as the signed-in reader. Resolves to
 /// whether it was sent; a failure has already been explained to them.
@@ -128,6 +129,9 @@ class _MobileChatSheet extends StatelessWidget {
               child: _ChatMessages(
                 locationId: locationId,
                 displayName: displayName,
+                header: locationName == null
+                    ? null
+                    : LocationTopPhotos(locationName: locationName!),
               ),
             ),
             // Input Bar
@@ -161,30 +165,47 @@ class _WebChatPanel extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: [
-          // Photo area (left)
+          // Photo area (left): the place's best-liked photos under its name.
           Expanded(
             flex: 2,
             child: Container(
               color: AppColors.surfaceVariant,
               child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.forum, size: 64, color: AppColors.primary),
-                    const SizedBox(height: 16),
-                    Text(
-                      displayName,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(32),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.forum,
+                          size: 64,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          displayName,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Community Chat',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        if (locationName != null) ...[
+                          const SizedBox(height: 32),
+                          LocationTopPhotos(
+                            locationName: locationName!,
+                            large: true,
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Community Chat',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -256,7 +277,14 @@ class _ChatMessages extends StatelessWidget {
   final String locationId;
   final String displayName;
 
-  const _ChatMessages({required this.locationId, required this.displayName});
+  /// Above the first message, scrolling away with the rest.
+  final Widget? header;
+
+  const _ChatMessages({
+    required this.locationId,
+    required this.displayName,
+    this.header,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -265,8 +293,9 @@ class _ChatMessages extends StatelessWidget {
       stream: () => FirestoreService().streamChatMessages(locationId),
       errorMessage: 'Messages could not be loaded.',
       builder: (context, messages) {
+        final header = this.header;
         if (messages.isEmpty) {
-          return Center(
+          final empty = Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -288,14 +317,30 @@ class _ChatMessages extends StatelessWidget {
               ],
             ),
           );
+          if (header == null) return empty;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: header,
+              ),
+              Expanded(child: empty),
+            ],
+          );
         }
+        final first = header == null ? 0 : 1;
         return ListView.builder(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: messages.length,
-          itemBuilder: (context, index) => ChatMessageBubble(
-            message: messages[index],
-            locationId: locationId,
-          ),
+          itemCount: first + messages.length,
+          itemBuilder: (context, index) => index < first
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: header,
+                )
+              : ChatMessageBubble(
+                  message: messages[index - first],
+                  locationId: locationId,
+                ),
         );
       },
     );

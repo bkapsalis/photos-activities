@@ -10,6 +10,7 @@ import '../../auth/account_button.dart';
 import '../../auth/upgrade_account_screen.dart';
 import '../../profile/profile_screen.dart';
 import '../../explore/explore_view.dart';
+import '../../safety/blocked_photos_notice.dart';
 import '../../map/photo_map_view.dart';
 import '../../../core/utils/permissions.dart';
 import '../../../core/services/analytics_service.dart';
@@ -488,9 +489,8 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                         feed: photos.isEmpty
                                             ? _EmptyFeed(
                                                 searchQuery: _searchQuery,
-                                                scopeLabel:
-                                                    activeLocation ??
-                                                    currentCategory,
+                                                category: currentCategory,
+                                                location: activeLocation,
                                                 elsewhere: SearchElsewhere(
                                                   query: _searchQuery,
                                                   categoryIndex: widget
@@ -638,53 +638,63 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
 
 class _EmptyFeed extends StatelessWidget {
   final String searchQuery;
-  final String scopeLabel;
+  final String category;
+  final String? location;
 
   /// Where else the search finds photos; shown only while searching.
   final Widget elsewhere;
 
   const _EmptyFeed({
     required this.searchQuery,
-    required this.scopeLabel,
+    required this.category,
+    required this.location,
     required this.elsewhere,
   });
 
   @override
   Widget build(BuildContext context) {
+    final scopeLabel = location ?? category;
+    final message = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          searchQuery.isNotEmpty ? Icons.search_off : Icons.add_a_photo,
+          size: 64,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          searchQuery.isNotEmpty
+              ? 'No photos match "$searchQuery" in $scopeLabel'
+              : 'No photos yet in $scopeLabel',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          textAlign: TextAlign.center,
+        ),
+        if (searchQuery.isNotEmpty) elsewhere,
+        if (searchQuery.isEmpty)
+          UploadAccess(
+            builder: (context, canUpload) => !canUpload
+                ? const SizedBox.shrink()
+                : const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Tap + to upload your first photo!',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+          ),
+      ],
+    );
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              searchQuery.isNotEmpty ? Icons.search_off : Icons.add_a_photo,
-              size: 64,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              searchQuery.isNotEmpty
-                  ? 'No photos match "$searchQuery" in $scopeLabel'
-                  : 'No photos yet in $scopeLabel',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              textAlign: TextAlign.center,
-            ),
-            if (searchQuery.isNotEmpty) elsewhere,
-            if (searchQuery.isEmpty)
-              UploadAccess(
-                builder: (context, canUpload) => !canUpload
-                    ? const SizedBox.shrink()
-                    : const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Tap + to upload your first photo!',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      ),
+        child: searchQuery.isNotEmpty
+            ? message
+            : BlockedPhotosNotice(
+                category: category,
+                location: location,
+                otherwise: message,
               ),
-          ],
-        ),
       ),
     );
   }

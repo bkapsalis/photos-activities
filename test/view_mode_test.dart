@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bills_bay_area/core/models/models.dart';
 import 'package:bills_bay_area/core/services/view_mode_service.dart';
 import 'package:bills_bay_area/features/home/widgets/photo_carousel_view.dart';
@@ -10,6 +12,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_cache_manager.dart';
 import 'helpers/test_photos.dart';
+
+/// The account's copy, in memory. Null [value] is an account that has not
+/// chosen, or no account.
+class _MemoryAccount implements AccountViewModeStore {
+  PhotoViewMode? value;
+
+  /// Holds [read] back until completed: an account answering slowly.
+  Completer<void>? slow;
+  bool readFails = false;
+  bool writeFails = false;
+
+  _MemoryAccount([this.value]);
+
+  @override
+  Future<PhotoViewMode?> read() async {
+    await slow?.future;
+    if (readFails) throw StateError('no connection');
+    return value;
+  }
+
+  @override
+  Future<void> write(PhotoViewMode mode) async {
+    if (writeFails) throw StateError('no connection');
+    value = mode;
+  }
+}
+
+Future<String?> _onDevice() async =>
+    (await SharedPreferences.getInstance()).getString(ViewModeService.prefsKey);
 
 /// Wires the toggle to the feed the way HomeScreen does: the mode is held
 /// above both, flipped by the button and saved through [ViewModeService].
@@ -26,7 +57,7 @@ class _FeedWithToggle extends StatefulWidget {
 }
 
 class _FeedWithToggleState extends State<_FeedWithToggle> {
-  final _service = ViewModeService();
+  final _service = ViewModeService(account: _MemoryAccount());
   late var _mode = widget.initialMode;
 
   void _toggle() {
@@ -67,21 +98,116 @@ void main() {
   });
 
   group('ViewModeService', () {
+    ViewModeService service(_MemoryAccount account) =>
+        ViewModeService(account: account);
+
     test('defaults to the grid when nothing has been saved', () async {
-      expect(await ViewModeService().load(), PhotoViewMode.masonry);
+      expect(await service(_MemoryAccount()).load().toList(), [
+        PhotoViewMode.masonry,
+      ]);
     });
 
     test('a saved choice is what a fresh start loads', () async {
-      await ViewModeService().save(PhotoViewMode.carousel);
+      final account = _MemoryAccount();
+      await service(account).save(PhotoViewMode.carousel);
       // A new instance stands in for the app restarting.
-      expect(await ViewModeService().load(), PhotoViewMode.carousel);
+      expect(await service(account).load().toList(), [PhotoViewMode.carousel]);
     });
 
     test('an unrecognised stored value falls back to the grid', () async {
       SharedPreferences.setMockInitialValues({
         ViewModeService.prefsKey: 'filmstrip',
       });
-      expect(await ViewModeService().load(), PhotoViewMode.masonry);
+      expect(
+        await service(_MemoryAccount()).load().last,
+        PhotoViewMode.masonry,
+      );
+    });
+
+    test(
+      'saving keeps the choice on the device and with the account',
+      () async {
+        final account = _MemoryAccount();
+        await service(account).save(PhotoViewMode.carousel);
+        expect(await _onDevice(), 'carousel');
+        expect(account.value, PhotoViewMode.carousel);
+      },
+    );
+
+    test('another device opens in the choice the account made', () async {
+      // Chosen on the phone; this is the browser, never used before.
+      final account = _MemoryAccount(PhotoViewMode.carousel);
+      expect(await service(account).load().toList(), [
+        PhotoViewMode.masonry,
+        PhotoViewMode.carousel,
+      ]);
+      // Kept here too, so the next start opens in it at once.
+      expect(await _onDevice(), 'carousel');
+      expect(await service(account).load().toList(), [PhotoViewMode.carousel]);
+    });
+
+    test('a newer choice from another device replaces this one', () async {
+      SharedPreferences.setMockInitialValues({
+        ViewModeService.prefsKey: 'carousel',
+      });
+      final account = _MemoryAccount(PhotoViewMode.masonry);
+      expect(await service(account).load().toList(), [
+        PhotoViewMode.carousel,
+        PhotoViewMode.masonry,
+      ]);
+    });
+
+    test(
+      'a choice made before accounts kept one is given to the account',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          ViewModeService.prefsKey: 'carousel',
+        });
+        final account = _MemoryAccount();
+        expect(await service(account).load().toList(), [
+          PhotoViewMode.carousel,
+        ]);
+        expect(account.value, PhotoViewMode.carousel);
+      },
+    );
+
+    test('a tap while the account answers is not undone by it', () async {
+      final account = _MemoryAccount(PhotoViewMode.carousel)
+        ..slow = Completer<void>();
+      final viewMode = service(account);
+      final shown = <PhotoViewMode>[];
+      final done = viewMode.load().listen(shown.add).asFuture<void>();
+      await pumpEventQueue();
+
+      await viewMode.save(PhotoViewMode.masonry);
+      account.slow!.complete();
+      await done;
+
+      expect(shown, [PhotoViewMode.masonry]);
+      expect(await _onDevice(), 'masonry');
+      expect(account.value, PhotoViewMode.masonry);
+    });
+
+    test("with no connection, the device's choice still opens", () async {
+      SharedPreferences.setMockInitialValues({
+        ViewModeService.prefsKey: 'carousel',
+      });
+      final account = _MemoryAccount()
+        ..readFails = true
+        ..writeFails = true;
+      expect(await service(account).load().toList(), [PhotoViewMode.carousel]);
+      await service(account).save(PhotoViewMode.masonry);
+      expect(await _onDevice(), 'masonry');
+    });
+
+    test('an account that could not be read is not overwritten', () async {
+      // It may hold a newer choice from another device.
+      SharedPreferences.setMockInitialValues({
+        ViewModeService.prefsKey: 'carousel',
+      });
+      final account = _MemoryAccount(PhotoViewMode.masonry)..readFails = true;
+      expect(await service(account).load().toList(), [PhotoViewMode.carousel]);
+      expect(account.value, PhotoViewMode.masonry);
     });
   });
 
@@ -148,14 +274,14 @@ void main() {
       expect(find.byType(PhotoCarouselView), findsOneWidget);
       expect(find.byKey(const ValueKey('carousel-thumb-p0')), findsOneWidget);
       expect(find.byIcon(Icons.grid_view), findsOneWidget);
-      expect(await ViewModeService().load(), PhotoViewMode.carousel);
+      expect(await _onDevice(), 'carousel');
 
       await tester.tap(find.byIcon(Icons.grid_view));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('masonry')), findsOneWidget);
       expect(find.byType(PhotoCarouselView), findsNothing);
-      expect(await ViewModeService().load(), PhotoViewMode.masonry);
+      expect(await _onDevice(), 'masonry');
     });
 
     testWidgets('both layouts show the very same list of photos', (

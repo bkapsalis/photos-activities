@@ -134,4 +134,34 @@ void main() {
   test('an empty feed yields no picks', () {
     expect(<PhotoPost>[].topLikedPerLocation(), isEmpty);
   });
+
+  group('topLikedAt', () {
+    final photos = [
+      _photo(id: 'v1', location: 'Vasona Lake', hearts: 2),
+      _photo(id: 'v2', location: 'Vasona Lake', hearts: 7),
+      _photo(id: 'v3', location: ' vasona lake', hearts: 0),
+      _photo(id: 'v4', location: 'Vasona Lake', hearts: 4),
+      _photo(id: 'r1', location: 'Rancho', hearts: 50),
+    ];
+
+    test('the three best-liked photos at the place, most likes first', () {
+      expect(photos.topLikedAt('Vasona Lake').map((p) => p.id), [
+        'v2',
+        'v4',
+        'v1',
+      ]);
+    });
+
+    test('matches the name however it is cased or spaced', () {
+      expect(
+        photos.topLikedAt('VASONA LAKE ', count: 10).map((p) => p.id),
+        containsAll(['v1', 'v2', 'v3', 'v4']),
+      );
+    });
+
+    test('fewer when the place has fewer, none for an unknown place', () {
+      expect(photos.topLikedAt('Rancho').map((p) => p.id), ['r1']);
+      expect(photos.topLikedAt('Filoli'), isEmpty);
+    });
+  });
 }
