@@ -42,4 +42,15 @@ extension ExplorePicks on List<PhotoPost> {
     // so the grid reads most-liked first across every location.
     return picks.sortedByPopularity();
   }
+
+  /// The [count] best-liked photos taken at [locationName], most likes
+  /// first, for the top of the location's chat. Names match as the tabs
+  /// group them, trimmed, and here in any case, since one chat serves a
+  /// name however it was typed.
+  List<PhotoPost> topLikedAt(String locationName, {int count = 3}) {
+    final target = locationName.trim().toLowerCase();
+    return where(
+      (photo) => photo.location.name.trim().toLowerCase() == target,
+    ).toList().sortedByPopularity().take(count).toList();
+  }
 }
