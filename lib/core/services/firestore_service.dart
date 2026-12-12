@@ -84,6 +84,26 @@ class FirestoreService {
     );
   }
 
+  /// The photos the reader would see but for the people they blocked, so an
+  /// empty feed can say that their blocks emptied it. The same query the
+  /// feed listens to, which Firestore answers from that one listener: no
+  /// further reads.
+  Stream<List<PhotoPost>> streamPhotosFromBlocked() {
+    return combineLatest(
+      _photosRef.snapshots().map(
+        (snapshot) => _parseEach(snapshot.docs, PhotoPost.fromFirestore),
+      ),
+      SafetyService().filter(),
+      (List<PhotoPost> photos, SafetyFilter filter) => [
+        for (final photo in photos)
+          // A photo they reported stays hidden after an unblock.
+          if (filter.blocked.containsKey(photo.user.id) &&
+              !filter.hidden.contains('photos/${photo.id}'))
+            photo,
+      ],
+    );
+  }
+
   /// Stream photos filtered by category AND location name (case-insensitive)
   Stream<List<PhotoPost>> streamPhotosByLocation(
     String category,
