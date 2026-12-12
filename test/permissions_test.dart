@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bills_bay_area/core/utils/permissions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +63,26 @@ void main() {
       expect(
         isAdmin(_FakeUser('x', email: 'x@example.com', emailVerified: true)),
         isFalse,
+      );
+    });
+    test('the rules and the functions list the same moderators', () {
+      // The rules enforce it and the functions decide who may use the AI;
+      // a moderator missing from one would get buttons that fail.
+      Set<String> listedIn(String path, String marker) {
+        final line = File(
+          path,
+        ).readAsLinesSync().singleWhere((line) => line.contains(marker));
+        return RegExp(
+          r'''['"]([^'"\s]+@[^'"\s]+)['"]''',
+        ).allMatches(line).map((m) => m[1]!).toSet();
+      }
+
+      const rulesList = "request.auth.token.get('email', '') in [";
+      expect(listedIn('firestore.rules', rulesList), adminEmails);
+      expect(listedIn('storage.rules', rulesList), adminEmails);
+      expect(
+        listedIn('functions/src/config.ts', 'ADMIN_EMAILS ='),
+        adminEmails,
       );
     });
   });
