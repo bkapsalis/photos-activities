@@ -20,7 +20,7 @@ export const REGION = "us-west1";
  * Moderators. Mirrors firestore.rules, storage.rules and
  * lib/core/utils/permissions.dart; keep all four lists in sync.
  */
-export const ADMIN_EMAILS = ["bkapsalis@gmail.com"];
+export const ADMIN_EMAILS = ["bkapsalis@gmail.com", "billpics234@gmail.com"];
 
 /** Whether a caller's ID token is a moderator's: a verified listed email. */
 export function isModerator(

@@ -7,7 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 /// actually enforce it, and in functions/src/config.ts, which decides who
 /// may use the AI. The app checks only so it never offers an action the
 /// server will refuse; keep all four lists in sync.
-const adminEmails = {'bkapsalis@gmail.com'};
+const adminEmails = {'bkapsalis@gmail.com', 'billpics234@gmail.com'};
 
 /// True for a moderator. Like the rules, it requires the email to be
 /// verified: Google sign-in verifies it, while a password account someone

@@ -7,6 +7,7 @@ import '../../core/services/firestore_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/explore_picks.dart';
 import '../home/widgets/photo_card.dart';
+import '../safety/blocked_photos_notice.dart';
 
 /// The Explore tab: the best-liked photos from every location, across all
 /// categories, most likes first — the same order the location tabs use.
@@ -81,12 +82,14 @@ class _ExploreViewState extends State<ExploreView> {
                   );
 
               if (picks.isEmpty) {
-                return const _ExploreMessage(
-                  icon: Icons.explore_outlined,
-                  title: 'Nothing to explore yet',
-                  detail:
-                      'Once photos are added, the best-liked shot from '
-                      'each location shows up here.',
+                return const BlockedPhotosNotice(
+                  otherwise: _ExploreMessage(
+                    icon: Icons.explore_outlined,
+                    title: 'Nothing to explore yet',
+                    detail:
+                        'Once photos are added, the best-liked shot from '
+                        'each location shows up here.',
+                  ),
                 );
               }
 

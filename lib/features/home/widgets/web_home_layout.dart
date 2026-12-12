@@ -14,6 +14,7 @@ import '../../../core/widgets/shared_widgets.dart';
 import '../../../core/widgets/upload_access.dart';
 import '../../auth/account_button.dart';
 import '../../auth/upgrade_account_screen.dart';
+import '../../safety/blocked_photos_notice.dart';
 import '../../../core/utils/permissions.dart';
 import '../../../core/services/view_mode_service.dart';
 import 'delete_location_dialog.dart';
@@ -905,6 +906,54 @@ class _WebPhotoGrid extends StatelessWidget {
     }
   }
 
+  Widget _emptyFeed() {
+    final message = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          searchQuery.isNotEmpty ? Icons.search_off : Icons.add_a_photo,
+          size: 64,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          searchQuery.isNotEmpty
+              ? 'No photos match "$searchQuery" in ${activeLocation ?? category}'
+              : 'No photos yet in ${activeLocation ?? category}',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          textAlign: TextAlign.center,
+        ),
+        if (searchQuery.isNotEmpty)
+          SearchElsewhere(
+            query: searchQuery,
+            categoryIndex: categoryIndex,
+            location: activeLocation,
+            onCategoryChanged: onCategoryChanged,
+            onAllLocations: () => onLocationChanged(null),
+          ),
+        if (searchQuery.isEmpty)
+          UploadAccess(
+            builder: (context, canUpload) => !canUpload
+                ? const SizedBox.shrink()
+                : const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Upload your first photo using the buttons above!',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+          ),
+      ],
+    );
+    if (searchQuery.isNotEmpty) return message;
+    return BlockedPhotosNotice(
+      category: category,
+      location: activeLocation,
+      titleSize: 18,
+      otherwise: message,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -972,53 +1021,7 @@ class _WebPhotoGrid extends StatelessWidget {
             keepFeed: keepFeed,
             map: PhotoMapView(photos: photos, onPhotoTap: onPhotoTap),
             feed: photos.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          searchQuery.isNotEmpty
-                              ? Icons.search_off
-                              : Icons.add_a_photo,
-                          size: 64,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          searchQuery.isNotEmpty
-                              ? 'No photos match "$searchQuery" in ${activeLocation ?? category}'
-                              : 'No photos yet in ${activeLocation ?? category}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        if (searchQuery.isNotEmpty)
-                          SearchElsewhere(
-                            query: searchQuery,
-                            categoryIndex: categoryIndex,
-                            location: activeLocation,
-                            onCategoryChanged: onCategoryChanged,
-                            onAllLocations: () => onLocationChanged(null),
-                          ),
-                        if (searchQuery.isEmpty)
-                          UploadAccess(
-                            builder: (context, canUpload) => !canUpload
-                                ? const SizedBox.shrink()
-                                : const Padding(
-                                    padding: EdgeInsets.only(top: 8),
-                                    child: Text(
-                                      'Upload your first photo using the buttons above!',
-                                      style: TextStyle(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                      ],
-                    ),
-                  )
+                ? Center(child: _emptyFeed())
                 : PhotoFeedView(
                     mode: viewMode,
                     focusPhotoId: focusPhotoId,

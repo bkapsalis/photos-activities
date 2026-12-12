@@ -6,7 +6,7 @@ service firebase.storage {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['bkapsalis@gmail.com'];
+        && request.auth.token.get('email', '') in ['bkapsalis@gmail.com', 'billpics234@gmail.com'];
     }
 
     // The same switch firestore.rules reads: until config/app sets

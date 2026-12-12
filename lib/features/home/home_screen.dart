@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/widgets/shared_widgets.dart';
 import '../../core/data/mock_data.dart';
@@ -25,10 +27,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Grid or carousel. Held here, above both layouts, so it survives the
   /// browser crossing the mobile/web width breakpoint, and saved so it
-  /// survives a restart.
+  /// survives a restart and follows the account to other devices.
   final _viewModeService = ViewModeService();
   PhotoViewMode _viewMode = PhotoViewMode.masonry;
   bool _viewModeChosenThisSession = false;
+  StreamSubscription<PhotoViewMode>? _savedViewMode;
 
   /// Bumped to make both layouts drop back to the plain photo feed — out of
   /// Explore or the map, with the search cleared — when another page asks
@@ -42,8 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _viewModeService.load().then((saved) {
-      // A tap on the toggle before the saved value arrives wins.
+    _savedViewMode = _viewModeService.load().listen((saved) {
+      // A tap on the toggle before a saved value arrives wins.
       if (!mounted || _viewModeChosenThisSession) return;
       setState(() => _viewMode = saved);
     });
@@ -52,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _savedViewMode?.cancel();
     FeedNavigator.requests.removeListener(_onFeedRequest);
     super.dispose();
   }

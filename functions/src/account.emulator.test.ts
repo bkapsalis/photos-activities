@@ -107,7 +107,9 @@ describe("deleting an account", { skip: !emulated }, () => {
     await set("userSafety/u1", { blocked: {}, hidden: [] });
     await set("userSafety/u2", { blocked: { u1: { name: "Pat" } } });
     await set("bannedUsers/u1", { name: "Pat" });
+    await set("users/u1", { photoViewMode: "carousel" });
     await set("users/u1/notices/n1", { kind: "comment", seen: false });
+    await set("users/u2", { photoViewMode: "masonry" });
   }
 
   before(async () => {
@@ -162,6 +164,7 @@ describe("deleting an account", { skip: !emulated }, () => {
     assert.equal(await read("blockedContent/comments_p2_messages_c9"), undefined);
     assert.equal(await read("userSafety/u1"), undefined);
     assert.equal(await read("bannedUsers/u1"), undefined);
+    assert.equal(await read("users/u1"), undefined);
     assert.equal(await read("users/u1/notices/n1"), undefined);
     await assert.rejects(
       auth().getUser("u1"),
@@ -181,6 +184,7 @@ describe("deleting an account", { skip: !emulated }, () => {
     assert.ok(await read("comments/p2/messages/c3"));
     assert.ok(await read("chats/vasona_lake/messages/m2"));
     assert.ok(await read("userSafety/u2"));
+    assert.ok(await read("users/u2"));
     // No photo is made up for the like left on a deleted one.
     assert.equal(await read("photos/p9"), undefined);
     assert.ok(await auth().getUser("u2"));
