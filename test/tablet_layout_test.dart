@@ -95,6 +95,8 @@ void main() {
       expect(showsPhotoBesideChat(const Size(800, 1000), isWeb: true), isTrue);
       expect(showsPhotoBesideChat(const Size(500, 900), isWeb: true), isFalse);
       expect(showsPhotoBesideChat(_phone, isWeb: false), isFalse);
+      // Sideways, the phone layout puts the photo beside its own page.
+      expect(showsPhotoBesideChat(_sideways(_phone), isWeb: false), isFalse);
     });
   });
 
