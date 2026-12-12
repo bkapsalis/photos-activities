@@ -193,13 +193,14 @@ class _MobilePictureChatState extends State<_MobilePictureChat> {
             onDark: true,
           ),
         ),
-        // Location pill
+        // Location pill, kept on the photo: a long one scrolls.
         Positioned(
           bottom: 12,
           left: 12,
-          child: LocationPill(
-            locationName:
-                '${photo.location.name} · ${photo.location.region ?? ''}',
+          right: 12,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: LocationPill(locationName: photoLabel(photo)),
           ),
         ),
       ],
@@ -548,6 +549,35 @@ bool showsPhotoBesideChat(Size size, {required bool isWeb}) =>
 /// a bad value, fall back to square; BoxFit.contain keeps them uncropped.
 double _safeAspect(double ratio) => ratio.isFinite && ratio > 0 ? ratio : 1.0;
 
+/// The label on the photo: the place, its town, and the day the photo was
+/// taken, so a visitor can tell the season. A part the photo lacks is left
+/// out with its dot. With no date in the file, no date: the upload day can
+/// be years and seasons later.
+@visibleForTesting
+String photoLabel(PhotoPost photo) => [
+  photo.location.name.trim(),
+  photo.location.region?.trim() ?? '',
+  if (photo.metadata.takenAt case final takenAt?) takenOnLabel(takenAt),
+].where((part) => part.isNotEmpty).join(' · ');
+
+/// "Sep 26, 2026", in the reader's time zone.
+@visibleForTesting
+String takenOnLabel(DateTime date) {
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec';
+  final local = date.toLocal();
+  final month = months.split(' ')[local.month - 1];
+  return '$month ${local.day}, ${local.year}';
+}
+
+/// The AI Naturalist's notes ahead of people's comments, so a visitor finds
+/// what the animals are without scrolling past the conversation. Each keeps
+/// its order: the notes as the AI posted them, the comments oldest first.
+@visibleForTesting
+List<Comment> aiNotesFirst(List<Comment> comments) => [
+  ...comments.where((comment) => comment.isAi),
+  ...comments.where((comment) => !comment.isAi),
+];
+
 /// Splits the web modal between photo and chat.
 ///
 /// The photo panel takes the width the photo needs at full height, and the
@@ -671,9 +701,12 @@ class _WidePictureChat extends StatelessWidget {
                                 Positioned(
                                   top: 12,
                                   left: 12,
-                                  child: LocationPill(
-                                    locationName:
-                                        '${photo.location.name} · ${photo.location.region ?? ''}',
+                                  right: 12,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: LocationPill(
+                                      locationName: photoLabel(photo),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1108,7 +1141,8 @@ class _Comments extends StatelessWidget {
       identity: photoId,
       stream: () => FirestoreService().streamComments(photoId),
       errorMessage: 'Comments could not be loaded.',
-      builder: (context, comments) {
+      builder: (context, all) {
+        final comments = aiNotesFirst(all);
         if (comments.isEmpty) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
