@@ -133,17 +133,17 @@ workflows:
 
   # ── Production Release ─────────────────────────────────
   # Started by hand, from `main` (its first step refuses any other branch).
-  # Android's App Bundle is kept as an artifact
-  # to upload to Google Play by hand (Play takes an app's first upload only
-  # that way), iOS goes to App Store Connect (app "Bill's Bay Area Fun
-  # Activities") and is sent for App Review, and the web app to
-  # photos-activities-prod.web.app.
+  # Android's App Bundle goes to Google Play's internal testing track, iOS
+  # goes to App Store Connect (app "Bill's Bay Area Fun Activities") and is
+  # sent for App Review, and the web app to photos-activities-prod.web.app.
   #
   # Needs, in Codemagic: the Android keystore "bills_upload_key"; the App
   # Store Connect API key "bills_asc_key", and an App Store provisioning
   # profile for com.billsbayarea.app in Code signing identities; and the
   # variable groups "prod" (FIREBASE_SERVICE_ACCOUNT, the codemagic-prod
-  # service account's JSON key) and "maps".
+  # service account's JSON key, and GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS,
+  # the codemagic-play one's, which Play Console lets release to testing
+  # tracks) and "maps".
   prod-release:
     name: Production Release
     max_build_duration: 90
@@ -225,3 +225,29 @@ workflows:
         submit_to_app_store: true
         release_type: MANUAL
         cancel_previous_submissions: true
+      google_play:
+        # Internal testing reaches only Bill, with no review. Once he has
+        # checked it on his Pixel, Promote to Closed Testing (below) passes
+        # it on to the testers.
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+
+  # Moves the release on Google Play's internal testing track to Closed
+  # testing – Alpha, where Google reviews it and the testers get it once
+  # approved. Builds nothing; started after Bill has tried the internal
+  # build. A Mac, not Linux, because the free plan's minutes are Mac ones.
+  promote-to-alpha:
+    name: Promote to Closed Testing
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - prod
+    scripts:
+      - name: Promote internal testing to Closed testing – Alpha
+        # Reads GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS by itself.
+        script: |
+          google-play tracks promote-release \
+            --package-name com.billsbayarea.app \
+            --source-track internal \
+            --target-track alpha
