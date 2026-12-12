@@ -323,6 +323,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── Preferences: users/{uid} ───────────────────────
+    // Settings that follow someone to their other devices: for now grid or
+    // carousel. Only theirs to see; deleting the account removes it.
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['photoViewMode'])
+        && request.resource.data.photoViewMode in ['masonry', 'carousel'];
+    }
+
     // ── Notices: users/{uid}/notices/{noticeId} ────────
     // Tells someone a post of theirs was taken down, or put back. Written
     // only by Cloud Functions; the app marks each one seen.

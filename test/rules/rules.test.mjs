@@ -363,6 +363,18 @@ await check('a notice cannot be written or reworded by anyone', async () => {
   await assertFails(setDoc(doc(admin().firestore(), 'users/bob/notices/n2'), { kind: 'photo', seen: false }));
 });
 
+await check('your grid or carousel choice is yours alone', async () => {
+  await assertSucceeds(setDoc(doc(bob().firestore(), 'users/bob'), { photoViewMode: 'carousel' }));
+  await assertSucceeds(setDoc(doc(bob().firestore(), 'users/bob'), { photoViewMode: 'masonry' }, { merge: true }));
+  await assertSucceeds(getDoc(doc(bob().firestore(), 'users/bob')));
+  await assertFails(getDoc(doc(alice().firestore(), 'users/bob')));
+  await assertFails(setDoc(doc(alice().firestore(), 'users/bob'), { photoViewMode: 'carousel' }));
+});
+await check('it holds only that choice, one of the two', async () => {
+  await assertFails(setDoc(doc(bob().firestore(), 'users/bob'), { photoViewMode: 'filmstrip' }));
+  await assertFails(setDoc(doc(bob().firestore(), 'users/bob'), { photoViewMode: 'carousel', admin: true }));
+});
+
 console.log('Storage');
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 const meta = (uid) => ({ contentType: 'image/jpeg', customMetadata: uid ? { ownerUid: uid } : {} });
