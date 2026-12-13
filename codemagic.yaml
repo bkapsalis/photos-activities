@@ -236,6 +236,8 @@ workflows:
   # testing – Alpha, where Google reviews it and the testers get it once
   # approved. Builds nothing; started after Bill has tried the internal
   # build. A Mac, not Linux, because the free plan's minutes are Mac ones.
+  # Started with CHECK_ONLY=true, it only shows both tracks, which tests
+  # that Play still accepts the key.
   promote-to-alpha:
     name: Promote to Closed Testing
     max_build_duration: 10
@@ -244,9 +246,20 @@ workflows:
       groups:
         - prod
     scripts:
-      - name: Promote internal testing to Closed testing – Alpha
-        # Reads GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS by itself.
+      # The google-play tool reads GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+      # by itself.
+      - name: Show internal testing and Closed testing – Alpha
         script: |
+          for track in internal alpha; do
+            google-play tracks get --package-name com.billsbayarea.app \
+              --track $track
+          done
+      - name: Promote internal testing to Closed testing – Alpha
+        script: |
+          if [ "$CHECK_ONLY" = "true" ]; then
+            echo "CHECK_ONLY: nothing promoted."
+            exit 0
+          fi
           google-play tracks promote-release \
             --package-name com.billsbayarea.app \
             --source-track internal \
