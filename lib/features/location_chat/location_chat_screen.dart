@@ -272,7 +272,7 @@ class _WebChatPanel extends StatelessWidget {
   }
 }
 
-/// A location's messages, live, oldest first.
+/// A location's messages, live.
 class _ChatMessages extends StatelessWidget {
   final String locationId;
   final String displayName;
@@ -328,21 +328,97 @@ class _ChatMessages extends StatelessWidget {
             ],
           );
         }
-        final first = header == null ? 0 : 1;
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: first + messages.length,
-          itemBuilder: (context, index) => index < first
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: header,
-                )
-              : ChatMessageBubble(
-                  message: messages[index - first],
-                  locationId: locationId,
-                ),
+        return ChatMessageList(
+          messages: messages,
+          locationId: locationId,
+          header: header,
         );
       },
+    );
+  }
+}
+
+/// A location's [messages], given oldest first and shown newest at the
+/// bottom, where the list opens, as in any chat. A tester found the chat
+/// opening on its oldest messages, and a message they sent landing out of
+/// sight below them.
+class ChatMessageList extends StatefulWidget {
+  final List<ChatMessage> messages;
+  final String locationId;
+
+  /// Above the oldest message, scrolling away with the rest.
+  final Widget? header;
+
+  /// Who is reading: the signed-in user unless a test supplies one.
+  final String? viewerId;
+
+  const ChatMessageList({
+    super.key,
+    required this.messages,
+    required this.locationId,
+    this.header,
+    this.viewerId,
+  });
+
+  @override
+  State<ChatMessageList> createState() => _ChatMessageListState();
+}
+
+class _ChatMessageListState extends State<ChatMessageList> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(ChatMessageList old) {
+    super.didUpdateWidget(old);
+    final newest = widget.messages.lastOrNull;
+    final viewer =
+        widget.viewerId ?? auth.FirebaseAuth.instance.currentUser?.uid;
+    // The reader's own message, just sent while they were scrolled up
+    // among older ones: bring it into view.
+    if (newest == null ||
+        newest.id == old.messages.lastOrNull?.id ||
+        newest.user.id != viewer) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients || _scroll.offset <= 0) return;
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = widget.messages;
+    final header = widget.header;
+    // Reversed, so it starts at the newest and a new message appears in
+    // view. Only as tall as its messages and kept at the top, so a short
+    // chat still reads from the top down rather than sinking to the bottom.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ListView.builder(
+        controller: _scroll,
+        reverse: true,
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: messages.length + (header == null ? 0 : 1),
+        itemBuilder: (context, index) => index == messages.length
+            ? Padding(padding: const EdgeInsets.only(bottom: 8), child: header)
+            : ChatMessageBubble(
+                message: messages[messages.length - 1 - index],
+                locationId: widget.locationId,
+                viewerId: widget.viewerId,
+              ),
+      ),
     );
   }
 }

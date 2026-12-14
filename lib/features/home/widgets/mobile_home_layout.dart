@@ -459,6 +459,11 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                 // Most-liked first, within whichever tab is showing.
                                 photos = photos.sortedByPopularity();
 
+                                final map = PhotoMapView(
+                                  photos: photos,
+                                  onPhotoTap: widget.onPhotoTap,
+                                );
+
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -482,10 +487,17 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                       child: FeedUnderMap(
                                         showMap: _navIndex == 2,
                                         keepFeed: keepFeed,
-                                        map: PhotoMapView(
-                                          photos: photos,
-                                          onPhotoTap: widget.onPhotoTap,
-                                        ),
+                                        // An empty map says when the reader's
+                                        // blocks emptied it, as the feed does.
+                                        map:
+                                            photos.isEmpty &&
+                                                _searchQuery.isEmpty
+                                            ? BlockedPhotosNotice(
+                                                category: currentCategory,
+                                                location: activeLocation,
+                                                otherwise: map,
+                                              )
+                                            : map,
                                         feed: photos.isEmpty
                                             ? _EmptyFeed(
                                                 searchQuery: _searchQuery,

@@ -3,6 +3,7 @@ import '../../../core/services/firestore_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/upload_sources.dart';
 import '../../../core/widgets/live_data.dart';
+import '../../../core/widgets/upload_access.dart';
 import 'upload_images_dialog.dart';
 import 'upload_photo_dialog.dart';
 
@@ -89,10 +90,17 @@ void showLocationChats(
                 errorMessage: 'Locations could not be loaded.',
                 builder: (context, locations) {
                   if (locations.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'No locations yet. Upload photos to create location chats!',
-                        style: TextStyle(color: AppColors.textSecondary),
+                    return Center(
+                      child: UploadAccess(
+                        builder: (context, canUpload) => Text(
+                          canUpload
+                              ? 'No locations yet. Upload photos to create '
+                                    'location chats!'
+                              : 'No locations yet.',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ),
                     );
                   }
