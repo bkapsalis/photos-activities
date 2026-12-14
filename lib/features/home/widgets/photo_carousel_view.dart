@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/carousel_selection.dart';
+import '../../../core/utils/photo_labels.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/like_button.dart';
 import '../../../core/widgets/shared_widgets.dart';
@@ -409,14 +410,30 @@ class _Caption extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                photo.location.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-                overflow: TextOverflow.ellipsis,
+              // The place and the day the photo was taken, as on the photo
+              // page. A long name gives way so the date always shows.
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      photo.location.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (photo.metadata.takenAt case final takenAt?)
+                    Text(
+                      ' · ${takenOnLabel(takenAt)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
               ),
               Text(
                 '${photo.user.name} · $position of $total',

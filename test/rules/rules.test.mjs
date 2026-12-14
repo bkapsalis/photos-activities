@@ -142,6 +142,8 @@ await check('a new photo cannot add fields the app does not write', () => assert
 await check('a new photo cannot be signed with another name', () => assertFails(addDoc(collection(alice().firestore(), 'photos'), photo('alice', { userName: 'Bill Kapsalis' }))));
 await check('owner cannot set their own like count', () => assertFails(updateDoc(doc(alice().firestore(), 'photos/p1'), { heartCount: 99 })));
 await check('owner can edit details', () => assertSucceeds(updateDoc(doc(alice().firestore(), 'photos/p1'), { locationName: 'New', category: 'Hiking Areas', locationRegion: 'X' })));
+await check('owner can sign their photo with the name they changed to', () => assertSucceeds(updateDoc(doc(alice().firestore(), 'photos/p1'), { userName: 'Alice Lee', userInitials: 'AL', userAvatarColor: 1 })));
+await check('owner cannot sign their photo with someone else\'s name', () => assertFails(updateDoc(doc(alice().firestore(), 'photos/p1'), { userName: 'Bill Kapsalis', userInitials: 'BK', userAvatarColor: 1 })));
 await check('owner cannot give the photo away', () => assertFails(updateDoc(doc(alice().firestore(), 'photos/p1'), { userId: 'bob' })));
 await check('non-owner cannot edit details', () => assertFails(updateDoc(doc(bob().firestore(), 'photos/p1'), { locationName: 'Hacked' })));
 await check('anyone signed in can like once', () => assertSucceeds(likeBatch('bob', 'p1')));
@@ -267,6 +269,13 @@ await check('chat message must be sent as self', () => assertFails(addDoc(collec
 await check('a chat message as the app writes it is accepted', () => assertSucceeds(addDoc(collection(alice().firestore(), 'chats/loc1/messages'), post('alice', { reactionCount: 0 }))));
 await check('a chat message cannot carry the old isMe flag', () => assertFails(addDoc(collection(alice().firestore(), 'chats/loc1/messages'), post('alice', { isMe: true }))));
 await check('a chat message cannot be signed with another name', () => assertFails(addDoc(collection(alice().firestore(), 'chats/loc1/messages'), post('alice', { userName: 'bob' }))));
+await check('a name kept for the moderator or the AI is refused, even when it is on the account', async () => {
+  const impostor = (name) => env.authenticatedContext('imp', { name }).firestore();
+  await assertFails(addDoc(collection(impostor('bill kapsalis '), 'chats/loc1/messages'), post('imp', { userName: 'bill kapsalis ' })));
+  await assertFails(addDoc(collection(impostor('AI Naturalist'), 'chats/loc1/messages'), post('imp', { userName: 'AI Naturalist' })));
+  await assertSucceeds(addDoc(collection(impostor('Bill K.'), 'chats/loc1/messages'), post('imp', { userName: 'Bill K.' })));
+});
+await check('the moderator still posts under their own name', () => assertSucceeds(addDoc(collection(admin().firestore(), 'chats/loc1/messages'), post('bill'))));
 
 console.log('Firestore — reports');
 // A report as SafetyService.report writes it: here, Alice reporting Bob's

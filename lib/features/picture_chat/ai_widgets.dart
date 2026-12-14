@@ -179,7 +179,15 @@ class AiBadge extends StatelessWidget {
 class AnimalInfoButton extends StatefulWidget {
   final String photoId;
 
-  const AnimalInfoButton({super.key, required this.photoId});
+  /// Called when the answer is that the photo's animals are in the
+  /// comments, newly posted or already there, so the page can show them.
+  final VoidCallback? onAnimalsInComments;
+
+  const AnimalInfoButton({
+    super.key,
+    required this.photoId,
+    this.onAnimalsInComments,
+  });
 
   @override
   State<AnimalInfoButton> createState() => _AnimalInfoButtonState();
@@ -196,6 +204,7 @@ class _AnimalInfoButtonState extends State<AnimalInfoButton> {
     try {
       final outcome = await AiService().describeAnimals(widget.photoId);
       message = outcome.message(moderator: isAdmin());
+      if (outcome.count > 0) widget.onAnimalsInComments?.call();
     } catch (error, stack) {
       CrashReporting.recordError(error, stack, reason: 'describing animals');
       message = aiErrorMessage(error);

@@ -441,6 +441,43 @@ void main() {
       expect(tester.getSize(place).width, greaterThan(30));
     });
 
+    testWidgets('the caption gives the day the photo was taken beside the '
+        'place, even when the name is long', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final undated = testPhoto(1);
+      final dated = PhotoPost(
+        id: 'p0',
+        imageUrl: 'https://example.com/p0.jpg',
+        location: const Location(
+          id: 'rancho',
+          name: 'Rancho San Antonio County Park and Open Space Preserve',
+          postCount: 1,
+          category: 'Hiking Areas',
+        ),
+        user: undated.user,
+        heartCount: 0,
+        category: 'Hiking Areas',
+        metadata: PhotoMetadata(takenAt: DateTime(2026, 10, 17)),
+      );
+
+      await tester.pumpWidget(_app([dated, undated]));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull); // no overflow
+      final date = find.text(' · Oct 17, 2026');
+      expect(date, findsOneWidget);
+      // Wholly on screen: the long name gives way to it.
+      expect(tester.getTopRight(date).dx, lessThanOrEqualTo(360));
+
+      // A file with no date gets none.
+      await tester.tap(_thumb('p1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spot 1'), findsOneWidget);
+      expect(find.textContaining('2026'), findsNothing);
+    });
+
     testWidgets('the heart is outlined for a photo the reader has not liked', (
       tester,
     ) async {

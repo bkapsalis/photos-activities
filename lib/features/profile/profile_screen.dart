@@ -6,9 +6,11 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/contribution_stats_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/shared_widgets.dart';
+import '../../core/widgets/upload_access.dart';
 import '../auth/upgrade_account_screen.dart';
 import '../safety/blocked_people_screen.dart';
 import '../safety/community_rules.dart';
+import 'change_name_dialog.dart';
 import 'delete_account_dialog.dart';
 
 const Color _guestAmber = Color(0xFFF9A825);
@@ -356,6 +358,15 @@ class _RegisteredSection extends StatelessWidget {
     return methods;
   }
 
+  Future<void> _changeName(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await ChangeNameDialog.show(context, user);
+    if (name == null) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text('Your posts now show the name $name.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final methods = _methods;
@@ -396,6 +407,15 @@ class _RegisteredSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
+        _DetailRow(
+          icon: Icons.badge_outlined,
+          label: 'Name on your posts',
+          value: UserProfile.fromFirebaseUser(user).name,
+          trailing: TextButton(
+            onPressed: () => _changeName(context),
+            child: const Text('Change'),
+          ),
+        ),
         if (user.email != null)
           _DetailRow(
             icon: Icons.email_outlined,
@@ -539,10 +559,14 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
 
+  /// At the end of the row, such as a button to change [value].
+  final Widget? trailing;
+
   const _DetailRow({
     required this.icon,
     required this.label,
     required this.value,
+    this.trailing,
   });
 
   @override
@@ -575,11 +599,23 @@ class _DetailRow extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );
   }
 }
+
+/// The line under the contribution counts. Only someone who may upload is
+/// asked to share a photo: a tester was invited to and found no way to.
+/// Everyone is, once config/app opens uploads to all.
+@visibleForTesting
+String? contributionsNote({required bool hasAny, required bool canUpload}) =>
+    hasAny
+    ? 'Thank you for helping people discover the Bay Area.'
+    : canUpload
+    ? 'Share your first photo — the community starts with you.'
+    : null;
 
 /// "Here is what you have added" — photos shared, likes those photos earned,
 /// and comments written.
@@ -666,19 +702,27 @@ class _ContributionsState extends State<_Contributions> {
                     ),
                   ],
                 ),
-                if (!loading) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    stats.hasAny
-                        ? 'Thank you for helping people discover the Bay Area.'
-                        : 'Share your first photo — the community starts with you.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.textSecondary,
-                    ),
+                if (!loading)
+                  UploadAccess(
+                    builder: (context, canUpload) {
+                      final note = contributionsNote(
+                        hasAny: stats.hasAny,
+                        canUpload: canUpload,
+                      );
+                      if (note == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          note,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ],
               ],
             );
           },

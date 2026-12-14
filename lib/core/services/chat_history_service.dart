@@ -5,7 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'crash_reporting.dart';
 import '../models/models.dart';
 
-/// Keeps a guest's chat history readable after they register.
+/// Keeps a guest's chat history readable after they register, and the name
+/// on someone's posts current after they change it.
 ///
 /// Linking a credential preserves the Firebase uid, so ownership of past
 /// messages never moves. What linking cannot fix is the denormalized author
@@ -38,15 +39,21 @@ class ChatHistoryService {
     }
   }
 
-  /// Rewrites the stored author fields on everything [profile] has written.
+  /// Rewrites the stored author fields on everything [profile] has written
+  /// and every photo they have posted.
   ///
   /// Returns the number of documents rewritten, or null if the rewrite could
   /// not run — a missing collection-group index or a rules denial must never
-  /// block registration, which has already succeeded by this point.
+  /// block registration, or undo a name change, which have already succeeded
+  /// by this point.
   Future<int?> renameAuthor(UserProfile profile) async {
     try {
-      final snapshot = await _authoredBy(profile.id).get();
-      final docs = snapshot.docs;
+      final written = await _authoredBy(profile.id).get();
+      final posted = await _db
+          .collection('photos')
+          .where('userId', isEqualTo: profile.id)
+          .get();
+      final docs = [...written.docs, ...posted.docs];
       if (docs.isEmpty) return 0;
 
       for (var start = 0; start < docs.length; start += _batchSize) {

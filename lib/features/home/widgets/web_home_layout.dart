@@ -802,13 +802,17 @@ class _WebSidebar extends StatelessWidget {
               ),
               builder: (context, locations) {
                 if (locations.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'Upload photos to see locations here.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: UploadAccess(
+                      builder: (context, canUpload) => Text(
+                        canUpload
+                            ? 'Upload photos to see locations here.'
+                            : 'No locations yet.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   );
@@ -954,6 +958,18 @@ class _WebPhotoGrid extends StatelessWidget {
     );
   }
 
+  /// An empty map says when the reader's blocks emptied it, as the feed does.
+  Widget _map() {
+    final map = PhotoMapView(photos: photos, onPhotoTap: onPhotoTap);
+    if (photos.isNotEmpty || searchQuery.isNotEmpty) return map;
+    return BlockedPhotosNotice(
+      category: category,
+      location: activeLocation,
+      titleSize: 18,
+      otherwise: map,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -1019,7 +1035,7 @@ class _WebPhotoGrid extends StatelessWidget {
           child: FeedUnderMap(
             showMap: showMap,
             keepFeed: keepFeed,
-            map: PhotoMapView(photos: photos, onPhotoTap: onPhotoTap),
+            map: _map(),
             feed: photos.isEmpty
                 ? Center(child: _emptyFeed())
                 : PhotoFeedView(
