@@ -63,8 +63,9 @@ service cloud.firestore {
 
     // The name must be one the app would show for the caller: their guest
     // name ("Guest" and the first four characters of their uid), the name on
-    // their account, the part of their email before the @, or the app's
-    // fallback. Keep in sync with UserProfile.fromFirebaseUser.
+    // their account (which they may choose in Profile), the part of their
+    // email before the @, or the app's fallback. Keep in sync with
+    // UserProfile.fromFirebaseUser.
     function authorNameOk(name) {
       let token = request.auth.token;
       return name is string && name.size() > 0 && name.size() <= 80
@@ -72,7 +73,15 @@ service cloud.firestore {
               && request.auth.uid.matches(name.split(' ')[1] + '.*'))
           || name == token.get('name', '')
           || name == token.get('email', '').split('@')[0]
-          || name == 'Bay Explorer');
+          || name == 'Bay Explorer')
+        && (isAdmin() || !reservedName(name));
+    }
+
+    // Names that would pass for the moderator or for the AI's notes, kept
+    // for them. Keep in sync with reservedNames in change_name_dialog.dart.
+    function reservedName(name) {
+      return name.trim().lower()
+        in ['bill kapsalis', 'ai naturalist', 'moderator', 'admin'];
     }
 
     function validAuthor(d) {
@@ -103,9 +112,9 @@ service cloud.firestore {
         && d.get(counterField, 0) == 0;
     }
 
-    // An author may change the text of what they wrote (unless banned), or,
-    // after a guest registers, the name it is signed with. Never who wrote
-    // it or when.
+    // An author may change the text of what they wrote (unless banned), or
+    // the name it is signed with, after a guest registers or anyone changes
+    // their name. Never who wrote it or when.
     function authorEdit() {
       let d = request.resource.data;
       return ownedByCaller(resource.data)
@@ -150,14 +159,17 @@ service cloud.firestore {
     }
 
     // What an uploader may change on their own photo afterwards: the edit
-    // dialog's fields, and nothing that counts likes or comments.
+    // dialog's fields, or the name it is signed with after they change
+    // theirs; nothing that counts likes or comments.
     function ownerDetailsEdit() {
       let d = request.resource.data;
       return ownedByCaller(resource.data)
-        && onlyChanges(['locationName', 'locationRegion', 'category'])
-        && d.locationName is string && d.locationName.size() <= 100
-        && optionalString(d.get('locationRegion', null), 100)
-        && d.category is string && d.category.size() <= 60;
+        && ((onlyChanges(['locationName', 'locationRegion', 'category'])
+            && d.locationName is string && d.locationName.size() <= 100
+            && optionalString(d.get('locationRegion', null), 100)
+            && d.category is string && d.category.size() <= 60)
+          || (onlyChanges(['userName', 'userInitials', 'userAvatarColor'])
+            && validAuthor(d)));
     }
 
     // The caller's like on a photo, and whether this write adds or removes

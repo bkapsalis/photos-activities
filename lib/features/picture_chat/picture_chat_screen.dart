@@ -9,6 +9,7 @@ import '../../core/services/firestore_service.dart';
 import '../../core/services/photo_deletion_service.dart';
 import '../../core/services/safety_service.dart';
 import '../../core/utils/permissions.dart';
+import '../../core/utils/photo_labels.dart';
 import '../../core/utils/user_action.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_network_image.dart';
@@ -149,6 +150,7 @@ class _MobilePictureChat extends StatefulWidget {
 
 class _MobilePictureChatState extends State<_MobilePictureChat> {
   final _scroll = ScrollController();
+  final _aiNotes = GlobalKey();
 
   @override
   void dispose() {
@@ -170,6 +172,25 @@ class _MobilePictureChatState extends State<_MobilePictureChat> {
       });
     }
     return posted;
+  }
+
+  /// Brings the AI's notes into view: they sit under the photo, out of
+  /// sight, and new ones arrive a moment after the AI answers, so they are
+  /// looked for over a few seconds.
+  Future<void> _showAiNotes() async {
+    for (var tries = 0; tries < 30 && mounted; tries++) {
+      final notes = _aiNotes.currentContext;
+      if (notes != null && notes.mounted) {
+        await Scrollable.ensureVisible(
+          notes,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+        return;
+      }
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   @override
@@ -434,11 +455,18 @@ class _MobilePictureChatState extends State<_MobilePictureChat> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: AnimalInfoButton(photoId: photo.id),
+                    child: AnimalInfoButton(
+                      photoId: photo.id,
+                      onAnimalsInComments: _showAiNotes,
+                    ),
                   ),
                 ),
 
-                _Comments(photoId: photo.id, inPage: true),
+                _Comments(
+                  photoId: photo.id,
+                  inPage: true,
+                  aiNotesKey: _aiNotes,
+                ),
               ],
             ),
           ),
@@ -548,26 +576,6 @@ bool showsPhotoBesideChat(Size size, {required bool isWeb}) =>
 /// Width / height. Photos stored before aspect ratios were recorded, or with
 /// a bad value, fall back to square; BoxFit.contain keeps them uncropped.
 double _safeAspect(double ratio) => ratio.isFinite && ratio > 0 ? ratio : 1.0;
-
-/// The label on the photo: the place, its town, and the day the photo was
-/// taken, so a visitor can tell the season. A part the photo lacks is left
-/// out with its dot. With no date in the file, no date: the upload day can
-/// be years and seasons later.
-@visibleForTesting
-String photoLabel(PhotoPost photo) => [
-  photo.location.name.trim(),
-  photo.location.region?.trim() ?? '',
-  if (photo.metadata.takenAt case final takenAt?) takenOnLabel(takenAt),
-].where((part) => part.isNotEmpty).join(' · ');
-
-/// "Sep 26, 2026", in the reader's time zone.
-@visibleForTesting
-String takenOnLabel(DateTime date) {
-  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec';
-  final local = date.toLocal();
-  final month = months.split(' ')[local.month - 1];
-  return '$month ${local.day}, ${local.year}';
-}
 
 /// The AI Naturalist's notes ahead of people's comments, so a visitor finds
 /// what the animals are without scrolling past the conversation. Each keeps
@@ -1133,7 +1141,14 @@ class _Comments extends StatelessWidget {
   final String photoId;
   final bool inPage;
 
-  const _Comments({required this.photoId, this.inPage = false});
+  /// On the AI's notes, for the page to scroll them into view.
+  final GlobalKey? aiNotesKey;
+
+  const _Comments({
+    required this.photoId,
+    this.inPage = false,
+    this.aiNotesKey,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1155,13 +1170,25 @@ class _Comments extends StatelessWidget {
           );
         }
         if (inPage) {
+          final notes = [
+            for (final comment in comments)
+              if (comment.isAi)
+                _CommentTile(photoId: photoId, comment: comment),
+          ];
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (notes.isNotEmpty)
+                  Column(
+                    key: aiNotesKey,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: notes,
+                  ),
                 for (final comment in comments)
-                  _CommentTile(photoId: photoId, comment: comment),
+                  if (!comment.isAi)
+                    _CommentTile(photoId: photoId, comment: comment),
               ],
             ),
           );

@@ -624,6 +624,32 @@ class AuthService {
     }
   }
 
+  // ── Your Name ──────────────────────────────────────────
+
+  /// Sets the name shown on the signed-in person's posts. Returns why it
+  /// did not change, or null once it has. The rules accept a post's name
+  /// only if it is the one on the caller's sign-in token, so the token is
+  /// renewed before anything is posted under the new name.
+  Future<String?> changeName(String name) async {
+    final user = _auth.currentUser;
+    if (user == null || user.isAnonymous) {
+      return 'Register to choose the name on your posts.';
+    }
+    try {
+      await user.updateDisplayName(name);
+      await user.getIdToken(true);
+      await user.reload();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'network-request-failed') {
+        return 'No network connection. Check your connection and try again.';
+      }
+      return _failed(e, 'Your name was not changed. Please try again.');
+    } catch (e) {
+      return _failed(e, 'Your name was not changed. Please try again.');
+    }
+  }
+
   // ── Sign Out ───────────────────────────────────────────
 
   Future<void> signOut() async {
