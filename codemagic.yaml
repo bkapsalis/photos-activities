@@ -218,12 +218,12 @@ workflows:
       app_store_connect:
         auth: integration
         # Lands in TestFlight for internal testers and is sent for App Review,
-        # with release_notes.json as the version's "What's New". Once Apple
-        # approves, Bill releases it by hand. A newer build takes the place
-        # of one still waiting for review.
+        # with release_notes.json as the version's "What's New". It goes live
+        # on the App Store as soon as Apple approves it (Bill, 2026-12-14). A
+        # newer build takes the place of one still waiting for review.
         submit_to_testflight: false
         submit_to_app_store: true
-        release_type: MANUAL
+        release_type: AFTER_APPROVAL
         cancel_previous_submissions: true
       google_play:
         # Internal testing reaches only Bill, with no review. Once he has
