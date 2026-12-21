@@ -1,3 +1,5 @@
 #include? "Maps.xcconfig"
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+// Builds without a flavor are dev builds; see Dev.xcconfig.
+GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
