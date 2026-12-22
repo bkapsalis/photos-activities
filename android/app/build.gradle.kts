@@ -30,7 +30,7 @@ val releaseStoreFile = signingValue("storeFile", "CM_KEYSTORE_PATH")
 // prod build stops, because Google's SDK crashes the app at launch without a
 // real one.
 val sampleAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
-val prodAdmobAppId = "SET_ME_PROD_ADMOB_APP_ID"
+val prodAdmobAppId = "ca-app-pub-8333145066927720~7141235093"
 
 plugins {
     id("com.android.application")

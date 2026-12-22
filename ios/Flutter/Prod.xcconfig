@@ -7,4 +7,4 @@ DISPLAY_NAME = Bay Area Fun
 // AdMob app id, from the AdMob console (Apps > View all apps). Until the real
 // one is here every prod build stops (scripts/check_admob_app_id.sh), because
 // Google's SDK crashes the app at launch without it.
-GAD_APP_ID = SET_ME_PROD_GAD_APP_ID
+GAD_APP_ID = ca-app-pub-8333145066927720~5441974765

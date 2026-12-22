@@ -61,7 +61,7 @@ EnvConfig _env({
   ads: ads,
 );
 
-/// As in main_prod.dart until the real ids are filled in.
+/// Ids not filled in yet, as main_prod.dart had before the real ones.
 const _placeholders = AdsConfig(
   androidBannerUnitId: 'SET_ME_PROD_ADMOB_BANNER_UNIT_ID_ANDROID',
   iosBannerUnitId: 'SET_ME_PROD_ADMOB_BANNER_UNIT_ID_IOS',

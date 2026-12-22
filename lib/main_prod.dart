@@ -17,11 +17,12 @@ void main() async {
     firebaseProjectId: "photos-activities-prod",
     googleServerClientId:
         "978335208017-u5bvv9gmbvlas81dmh3i0subm3havcu7.apps.googleusercontent.com",
-    // Placeholders, which mean no ads. The real ids come from the AdMob and
-    // AdSense consoles.
+    // The banner ad units "Inline banner Android" and "Inline banner iOS"
+    // from the AdMob console. Ads still show only once Remote Config switches
+    // them on. The AdSense ids are placeholders, which mean no ads on the web.
     ads: const AdsConfig(
-      androidBannerUnitId: 'SET_ME_PROD_ADMOB_BANNER_UNIT_ID_ANDROID',
-      iosBannerUnitId: 'SET_ME_PROD_ADMOB_BANNER_UNIT_ID_IOS',
+      androidBannerUnitId: 'ca-app-pub-8333145066927720/6921229895',
+      iosBannerUnitId: 'ca-app-pub-8333145066927720/1106630585',
       adSenseClient: 'SET_ME_PROD_ADSENSE_CLIENT',
       adSenseSlot: 'SET_ME_PROD_ADSENSE_SLOT',
     ),
