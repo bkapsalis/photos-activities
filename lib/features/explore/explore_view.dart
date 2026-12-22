@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../core/data/mock_data.dart';
 import '../../core/models/models.dart';
+import '../../core/services/ads_service.dart';
 import '../../core/services/firestore_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/explore_picks.dart';
+import '../../core/widgets/ads/masonry_with_ads.dart';
 import '../home/widgets/photo_card.dart';
 import '../safety/blocked_photos_notice.dart';
 
@@ -104,22 +105,26 @@ class _ExploreViewState extends State<ExploreView> {
                       : constraints.maxWidth > 600
                       ? 3
                       : 2;
-                  return MasonryGridView.count(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
+                  return ValueListenableBuilder(
+                    valueListenable: AdsService.instance.status,
+                    builder: (context, ads, _) => MasonryWithAds(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      crossAxisCount: crossAxisCount,
+                      spacing: 12,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      adInterval: ads.feedInterval,
+                      adAtEnd: true,
+                      itemCount: picks.length,
+                      itemBuilder: (context, index) {
+                        final photo = picks[index];
+                        return PhotoCard(
+                          photo: photo,
+                          onTap: () => widget.onPhotoTap?.call(photo.id),
+                        );
+                      },
                     ),
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    itemCount: picks.length,
-                    itemBuilder: (context, index) {
-                      final photo = picks[index];
-                      return PhotoCard(
-                        photo: photo,
-                        onTap: () => widget.onPhotoTap?.call(photo.id),
-                      );
-                    },
                   );
                 },
               );

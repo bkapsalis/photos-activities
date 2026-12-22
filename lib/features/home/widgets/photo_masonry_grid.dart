@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../../core/models/models.dart';
+import '../../../core/services/ads_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/ads/masonry_with_ads.dart';
 import 'photo_card.dart';
 
 /// The staggered photo grid, shared by the mobile and web feeds — they differ
@@ -33,6 +34,10 @@ class PhotoMasonryGrid extends StatefulWidget {
   @visibleForTesting
   final Widget Function(PhotoPost photo, VoidCallback onTap)? tileBuilder;
 
+  /// Replaces the ads between photos in widget tests.
+  @visibleForTesting
+  final WidgetBuilder? adBuilder;
+
   const PhotoMasonryGrid({
     super.key,
     required this.photos,
@@ -45,6 +50,7 @@ class PhotoMasonryGrid extends StatefulWidget {
     this.focusPhotoId,
     this.onFocusDone,
     this.tileBuilder,
+    this.adBuilder,
   });
 
   @override
@@ -156,28 +162,32 @@ class _PhotoMasonryGridState extends State<PhotoMasonryGrid> {
 
   @override
   Widget build(BuildContext context) {
-    return MasonryGridView.count(
-      controller: widget.controller,
-      physics: widget.physics,
-      crossAxisCount: widget.crossAxisCount,
-      mainAxisSpacing: widget.spacing,
-      crossAxisSpacing: widget.spacing,
-      padding: widget.padding,
-      itemCount: widget.photos.length,
-      itemBuilder: (context, index) {
-        final photo = widget.photos[index];
-        void onTap() => widget.onPhotoTap?.call(photo.id);
-        final tile =
-            widget.tileBuilder?.call(photo, onTap) ??
-            PhotoCard(photo: photo, onTap: onTap);
-        if (photo.id != widget.focusPhotoId && photo.id != _highlightId) {
-          return tile;
-        }
-        return KeyedSubtree(
-          key: _focusKey,
-          child: _Highlight(on: photo.id == _highlightId, child: tile),
-        );
-      },
+    return ValueListenableBuilder(
+      valueListenable: AdsService.instance.status,
+      builder: (context, ads, _) => MasonryWithAds(
+        controller: widget.controller,
+        physics: widget.physics,
+        crossAxisCount: widget.crossAxisCount,
+        spacing: widget.spacing,
+        padding: widget.padding,
+        adInterval: ads.gridInterval,
+        adBuilder: widget.adBuilder,
+        itemCount: widget.photos.length,
+        itemBuilder: (context, index) {
+          final photo = widget.photos[index];
+          void onTap() => widget.onPhotoTap?.call(photo.id);
+          final tile =
+              widget.tileBuilder?.call(photo, onTap) ??
+              PhotoCard(photo: photo, onTap: onTap);
+          if (photo.id != widget.focusPhotoId && photo.id != _highlightId) {
+            return tile;
+          }
+          return KeyedSubtree(
+            key: _focusKey,
+            child: _Highlight(on: photo.id == _highlightId, child: tile),
+          );
+        },
+      ),
     );
   }
 }

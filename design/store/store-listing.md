@@ -39,7 +39,7 @@ EASY TO START
 Browse as a guest right away, with no account needed. Or sign in with Google, Apple or email to keep your name on your comments.
 
 FRIENDLY BY DESIGN
-Community rules, reporting and blocking, and automatic checks of new photos keep the app a pleasant place. There are no ads, and your information is never sold.
+Community rules, reporting and blocking, and automatic checks of new photos keep the app a pleasant place. Ads are non-personalized, and your information is never sold.
 
 Works on phones and tablets, upright or sideways, and on the web at photos-activities-prod.web.app.
 ```
@@ -123,15 +123,25 @@ whole app.
 
 These come from the privacy policy. Neither store counts Google's handling
 of your Firebase data as "sharing", because Google processes it on your
-behalf.
+behalf. The ads are different: Google AdMob gets some data from its ad
+software in the Android and iPhone apps (see the policy's "Ads" section).
+
+**When:** change these when the first release with ads is sent (version
+1.0.4 or later), not before. The live 1.0.3 has no ads. The policy reaches
+the website with that same release.
 
 ### Apple: App Privacy
 
 Under **App Store Connect → App Privacy**:
 
 - **Tracking:** No. The app never tracks people across other companies'
-  apps or websites.
-- **Data collected:**
+  apps or websites. Google's ad software lists its Device ID as tracking
+  only for Apple's advertising identifier, which the app never gets: it
+  never asks permission, and store builds don't carry the permission text.
+  The ads are non-personalized (restricted data processing on every
+  request).
+- **Data collected** (answer **No** to "used for tracking" for every type).
+  The ad rows follow the privacy manifest in Google's ads and consent SDKs:
 
 | Data type | Linked to the person? | Used for |
 |---|---|---|
@@ -140,44 +150,54 @@ Under **App Store Connect → App Privacy**:
 | User Content → Photos or Videos | Yes | App Functionality |
 | User Content → Other User Content (comments, chat) | Yes | App Functionality |
 | Location → Precise Location (only on photos taken in the app) | Yes | App Functionality |
+| Location → Coarse Location (Analytics and the ads work it out from the IP address) | Yes | Analytics, Third-Party Advertising, Developer's Advertising or Marketing, App Functionality |
 | Identifiers → User ID | Yes | App Functionality |
-| Identifiers → Device ID (Analytics' random ID for the app on the device) | No | Analytics |
-| Usage Data → Product Interaction | No | Analytics |
-| Diagnostics → Crash Data | Yes | App Functionality |
-| Diagnostics → Performance Data | No | Analytics |
-| Location → Coarse Location (Analytics works it out from the IP address) | No | Analytics |
+| Identifiers → Device ID (Analytics' random ID; the ads' ID for this developer's apps) | Yes | Analytics, Third-Party Advertising, Developer's Advertising or Marketing |
+| Usage Data → Product Interaction | Yes | Analytics, Third-Party Advertising, Developer's Advertising or Marketing, App Functionality |
+| Usage Data → Advertising Data (ads seen and tapped) | Yes | Third-Party Advertising, Developer's Advertising or Marketing, Analytics |
+| Diagnostics → Crash Data | Yes | App Functionality, Analytics |
+| Diagnostics → Performance Data | No | Analytics, Third-Party Advertising, Developer's Advertising or Marketing, App Functionality |
+| Diagnostics → Other Diagnostic Data | No | Analytics, Third-Party Advertising, Developer's Advertising or Marketing |
+
+New since the ads: Advertising Data and Other Diagnostic Data. Changed:
+Coarse Location, Device ID and Product Interaction are now linked, and
+several types gained advertising purposes.
 
 ### Google Play: Data safety
 
 Under **Policy → App content → Data safety**:
 
-- Collects data: **Yes**. Shares data with third parties: **No**.
+- Collects data: **Yes**. Shares data with third parties: **Yes** (Google
+  AdMob, for the ads).
 - Encrypted in transit: **Yes**.
 - People can ask for their data to be deleted: **Yes**. Give the delete
   account link above.
-- Data types, all **collected, not shared**:
+- Data types (the shared ones are what Google's ad software collects; its
+  purposes are advertising, analytics and fraud prevention):
 
-| Category → type | Required or optional | Purposes |
-|---|---|---|
-| Personal info → Name | Optional (guests have none) | App functionality, Account management |
-| Personal info → Email address | Optional | App functionality, Account management |
-| Personal info → User IDs | Required | App functionality, Account management |
-| Photos and videos → Photos | Optional | App functionality |
-| Location → Precise location | Optional | App functionality |
-| Location → Approximate location | Required | Analytics |
-| Messages → Other in-app messages (each place's chat) | Optional | App functionality |
-| App activity → App interactions | Required | Analytics |
-| App activity → Other user-generated content (comments on photos) | Optional | App functionality |
-| App info and performance → Crash logs | Required | App functionality, Analytics |
-| App info and performance → Diagnostics | Required | Analytics |
-| App info and performance → Other app performance data (Performance Monitoring's start-up and network timings) | Required | Analytics |
-| Device or other IDs (Analytics' random ID for the app on the device) | Required | Analytics |
+| Category → type | Collected or shared | Required or optional | Collection purposes | Sharing purposes |
+|---|---|---|---|---|
+| Personal info → Name | Collected | Optional (guests have none) | App functionality, Account management | – |
+| Personal info → Email address | Collected | Optional | App functionality, Account management | – |
+| Personal info → User IDs | Collected | Required | App functionality, Account management | – |
+| Photos and videos → Photos | Collected | Optional | App functionality | – |
+| Location → Precise location | Collected | Optional | App functionality | – |
+| Location → Approximate location | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
+| Messages → Other in-app messages (each place's chat) | Collected | Optional | App functionality | – |
+| App activity → App interactions | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
+| App activity → Other user-generated content (comments on photos) | Collected | Optional | App functionality | – |
+| App info and performance → Crash logs | Both | Required | App functionality, Analytics, Fraud prevention, security, and compliance | Analytics, Advertising or marketing, Fraud prevention, security, and compliance |
+| App info and performance → Diagnostics | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Analytics, Advertising or marketing, Fraud prevention, security, and compliance |
+| App info and performance → Other app performance data (Performance Monitoring's start-up and network timings) | Collected | Required | Analytics | – |
+| Device or other IDs (Analytics' random ID; the ads' app set ID) | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
 
 ### Other Play Console forms
 
-- **Ads:** No ads.
+- **Ads:** **Yes, my app contains ads** (from the release with ads on). Play
+  then shows "Contains ads" on the listing.
 - **Advertising ID:** No. The Android manifest removes the permission
-  that Google Analytics would add, and turns off its collection.
+  that Google Analytics and the ads would add, and turns off Analytics'
+  collection. The ads work without it.
 - **App access:** "All functionality in my app is available without any
   access restrictions". "Continue as Guest" needs no login details, and
   uploading is a moderator tool, not part of what users get.

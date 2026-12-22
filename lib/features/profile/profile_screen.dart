@@ -12,6 +12,7 @@ import '../safety/blocked_people_screen.dart';
 import '../safety/community_rules.dart';
 import 'change_name_dialog.dart';
 import 'delete_account_dialog.dart';
+import 'privacy_choices_tile.dart';
 
 const Color _guestAmber = Color(0xFFF9A825);
 
@@ -473,6 +474,7 @@ class _SafetySection extends StatelessWidget {
           trailing: Icon(Icons.open_in_new, size: 18),
           onTap: PrivacyPolicy.open,
         ),
+        const PrivacyChoicesTile(),
         const Align(alignment: Alignment.centerLeft, child: ContactLink()),
       ],
     );

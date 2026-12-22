@@ -3,3 +3,6 @@ PRODUCT_BUNDLE_IDENTIFIER = com.billsbayarea.app.staging
 DISPLAY_NAME = Bay Area Fun
 // No PRODUCT_NAME here: the app bundle stays Runner.app, which Flutter's
 // tooling expects. DISPLAY_NAME is the name shown under the icon.
+
+// AdMob app id: Google's sample one, which goes with its test ads.
+GAD_APP_ID = ca-app-pub-3940256099942544~1458002511

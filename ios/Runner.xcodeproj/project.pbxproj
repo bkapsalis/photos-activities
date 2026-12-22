@@ -256,6 +256,7 @@
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
 				F889E7B796237AA661034AF4 /* [CP] Check Pods Manifest.lock */,
+				A0AD0B1D5E70C4EC4AD40B01 /* Check AdMob App ID */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
@@ -265,6 +266,7 @@
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				1B44F68E40564549D0464AEE /* [CP] Copy Pods Resources */,
 				66C54A22AA609B5340C65A8F /* Upload Crashlytics Symbols */,
+				A0AD0B1D5E70C4EC4AD40B02 /* Remove Tracking Text */,
 			);
 			buildRules = (
 			);
@@ -343,6 +345,37 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A0AD0B1D5E70C4EC4AD40B02 /* Remove Tracking Text */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Remove Tracking Text";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/scripts/remove_tracking_text.sh\"\n";
+		};
+		A0AD0B1D5E70C4EC4AD40B01 /* Check AdMob App ID */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Check AdMob App ID";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/scripts/check_admob_app_id.sh\"\n";
+		};
 		66C54A22AA609B5340C65A8F /* Upload Crashlytics Symbols */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
