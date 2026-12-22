@@ -19,6 +19,14 @@ class InlineBannerAd extends StatefulWidget {
     required this.width,
   });
 
+  /// Every ad request asks for Google's restricted data processing: only
+  /// non-personalized ads, chosen without what Google knows about the person,
+  /// with Google as a service provider. That keeps true the privacy policy's
+  /// promise that personal information is not sold or shared for advertising
+  /// (US state laws such as California's).
+  @visibleForTesting
+  static const adRequest = AdRequest(extras: {'rdp': '1'});
+
   @override
   State<InlineBannerAd> createState() => _InlineBannerAdState();
 }
@@ -64,7 +72,7 @@ class _InlineBannerAdState extends State<InlineBannerAd> {
       size: AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(
         widget.width,
       ),
-      request: const AdRequest(),
+      request: InlineBannerAd.adRequest,
       listener: BannerAdListener(
         onAdLoaded: _onLoaded,
         onAdFailedToLoad: _onFailed,

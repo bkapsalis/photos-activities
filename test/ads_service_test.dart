@@ -3,6 +3,7 @@ import 'package:bills_bay_area/core/config/ads_settings.dart';
 import 'package:bills_bay_area/core/config/env_config.dart';
 import 'package:bills_bay_area/core/services/ads_sdk.dart';
 import 'package:bills_bay_area/core/services/ads_service.dart';
+import 'package:bills_bay_area/core/widgets/ads/inline_banner_ad.dart';
 import 'package:bills_bay_area/features/profile/privacy_choices_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +235,11 @@ void main() {
       expect(_placeholders.bannerUnitIdFor(TargetPlatform.android), isNull);
       expect(_placeholders.bannerUnitIdFor(TargetPlatform.iOS), isNull);
       expect(_placeholders.hasAdSense, isFalse);
+    });
+
+    test('every ad request asks for non-personalized ads only', () {
+      // Restricted data processing; the privacy policy depends on it.
+      expect(InlineBannerAd.adRequest.extras, {'rdp': '1'});
     });
   });
 
