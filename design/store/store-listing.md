@@ -186,8 +186,8 @@ Under **Policy → App content → Data safety**:
 | Messages → Other in-app messages (each place's chat) | Collected | Optional | App functionality | – |
 | App activity → App interactions | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
 | App activity → Other user-generated content (comments on photos) | Collected | Optional | App functionality | – |
-| App info and performance → Crash logs | Both | Required | App functionality, Analytics, Fraud prevention, security, and compliance | Analytics, Advertising or marketing, Fraud prevention, security, and compliance |
-| App info and performance → Diagnostics | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Analytics, Advertising or marketing, Fraud prevention, security, and compliance |
+| App info and performance → Crash logs | Both | Required | App functionality, Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
+| App info and performance → Diagnostics | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
 | App info and performance → Other app performance data (Performance Monitoring's start-up and network timings) | Collected | Required | Analytics | – |
 | Device or other IDs (Analytics' random ID; the ads' app set ID) | Both | Required | Analytics, Advertising or marketing, Fraud prevention, security, and compliance | Advertising or marketing, Analytics, Fraud prevention, security, and compliance |
 
