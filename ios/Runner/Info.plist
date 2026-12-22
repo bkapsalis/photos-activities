@@ -63,6 +63,8 @@
 	<string>Allow access to camera to take photos of Bay Area spots.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Allow access to photo library to upload Bay Area photos.</string>
+	<!-- Dev and staging only: store builds drop this key
+	     (scripts/remove_tracking_text.sh says why). -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This identifier will be used to deliver personalized ads to you.</string>
 	<!-- Lets advertisers learn that an ad led to an install, without learning

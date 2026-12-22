@@ -8,3 +8,8 @@ DISPLAY_NAME = Bay Area Fun
 // one is here every prod build stops (scripts/check_admob_app_id.sh), because
 // Google's SDK crashes the app at launch without it.
 GAD_APP_ID = ca-app-pub-8333145066927720~5441974765
+
+// The store apps don't ask to track, so their Info.plist loses Apple's
+// tracking text (scripts/remove_tracking_text.sh says why dev and staging
+// keep it).
+TRACKING_TEXT_IN_APP = NO
