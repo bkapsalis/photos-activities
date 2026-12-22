@@ -1,14 +1,18 @@
 workflows:
   # ── Dev Build ──────────────────────────────────────────
+  # Starts only when asked, to save the free Mac minutes (250 a month,
+  # about 10 per run): from the Codemagic website (Start new build, branch
+  # dev, workflow Dev Build) or through the Codemagic API. To build every
+  # push to dev again, add back under max_build_duration:
+  #   triggering:
+  #     events:
+  #       - push
+  #     branch_patterns:
+  #       - pattern: dev
+  #         include: true
   dev-build:
     name: Dev Build
     max_build_duration: 30
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: dev
-          include: true
     environment:
       flutter: 3.47.9
     scripts:
