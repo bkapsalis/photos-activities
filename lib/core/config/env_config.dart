@@ -1,3 +1,5 @@
+import 'ads_config.dart';
+
 enum Environment { dev, staging, prod }
 
 class EnvConfig {
@@ -18,12 +20,16 @@ class EnvConfig {
   /// accepts it only for the Picker API, only from this app's sites.
   final String? googlePickerApiKey;
 
+  /// The ad ids. Whether ads show at all is up to AdsService.
+  final AdsConfig ads;
+
   EnvConfig({
     required this.environment,
     required this.title,
     required this.firebaseProjectId,
     required this.googleServerClientId,
     this.googlePickerApiKey,
+    this.ads = const AdsConfig.none(),
   });
 
   /// The Google Cloud project number, which Drive's picker takes as the app

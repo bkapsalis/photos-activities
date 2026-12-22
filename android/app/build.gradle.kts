@@ -24,6 +24,14 @@ fun signingValue(property: String, env: String): String? =
     keyProperties.getProperty(property) ?: System.getenv(env)
 val releaseStoreFile = signingValue("storeFile", "CM_KEYSTORE_PATH")
 
+// AdMob app ids. Not secrets: they ship inside the app. Dev and staging use
+// Google's sample id, which goes with its test ads. Production's comes from
+// the AdMob console (Apps > View all apps); until it is filled in here, every
+// prod build stops, because Google's SDK crashes the app at launch without a
+// real one.
+val sampleAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+val prodAdmobAppId = "ca-app-pub-8333145066927720~7141235093"
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -61,15 +69,18 @@ android {
             dimension = "environment"
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "Bay Area Fun")
+            manifestPlaceholders["ADMOB_APP_ID"] = sampleAdmobAppId
         }
         create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".staging"
             resValue("string", "app_name", "Bay Area Fun")
+            manifestPlaceholders["ADMOB_APP_ID"] = sampleAdmobAppId
         }
         create("prod") {
             dimension = "environment"
             resValue("string", "app_name", "Bay Area Fun")
+            manifestPlaceholders["ADMOB_APP_ID"] = prodAdmobAppId
         }
     }
 
@@ -100,6 +111,19 @@ android {
             configure<com.google.firebase.perf.plugin.FirebasePerfExtension> {
                 setInstrumentationEnabled(false)
             }
+        }
+    }
+}
+
+// The first task of every prod build, so nothing is built before this stops it.
+tasks.matching { it.name.matches(Regex("preProd\\w+Build")) }.configureEach {
+    val appId = prodAdmobAppId
+    doFirst {
+        if (!appId.matches(Regex("ca-app-pub-\\d{16}~\\d{10}"))) {
+            throw GradleException(
+                "The production AdMob app id is not set. Put the real one in " +
+                    "prodAdmobAppId, in android/app/build.gradle.kts (now: $appId).",
+            )
         }
     }
 }

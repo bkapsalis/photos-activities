@@ -1,12 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- The app shows no ads, and its privacy policy says it does not use the
-         advertising ID. Google Analytics adds these permissions on its own;
-         the meta-data below stops it reading the ID as well. -->
+    <!-- The privacy policy says the app does not use the advertising ID.
+         Google Analytics and the ads SDK add these permissions on their own;
+         the meta-data below stops Analytics reading the ID as well. Ads work
+         without it, but pay less. Before allowing it, change the policy and
+         the answers in Play Console. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- No READ_MEDIA_IMAGES: photos come through Android's own pickers,
          which need no permission, and Google Play allows it only for apps
@@ -61,6 +64,11 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
+        <!-- Google's ads SDK crashes at launch without this. Each flavor's id
+             is in build.gradle.kts. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${ADMOB_APP_ID}" />
         <meta-data
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />

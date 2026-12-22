@@ -293,40 +293,8 @@ class _ChatMessages extends StatelessWidget {
       stream: () => FirestoreService().streamChatMessages(locationId),
       errorMessage: 'Messages could not be loaded.',
       builder: (context, messages) {
-        final header = this.header;
         if (messages.isEmpty) {
-          final empty = Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.forum_outlined,
-                  size: 48,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'No messages yet in $displayName',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Be the first to chat! 💬',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          );
-          if (header == null) return empty;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: header,
-              ),
-              Expanded(child: empty),
-            ],
-          );
+          return EmptyChat(displayName: displayName, header: header);
         }
         return ChatMessageList(
           messages: messages,
@@ -334,6 +302,65 @@ class _ChatMessages extends StatelessWidget {
           header: header,
         );
       },
+    );
+  }
+}
+
+/// A location's chat before anyone has written in it: the place's photos, if
+/// [header] has any, above a note inviting the first message.
+///
+/// The note is centred in the room the photos leave, and the two scroll
+/// together when there is not enough: on a phone turned sideways the photos
+/// alone are taller than the space, and a tester saw overflow stripes there.
+class EmptyChat extends StatelessWidget {
+  final String displayName;
+
+  /// Above the note, scrolling away with it.
+  final Widget? header;
+
+  const EmptyChat({super.key, required this.displayName, this.header});
+
+  @override
+  Widget build(BuildContext context) {
+    final header = this.header;
+    return CustomScrollView(
+      slivers: [
+        if (header != null)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverToBoxAdapter(child: header),
+          ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.forum_outlined,
+                    size: 48,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No messages yet in $displayName',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Be the first to chat! 💬',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
