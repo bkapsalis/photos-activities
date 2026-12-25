@@ -516,6 +516,10 @@ class _MobileHomeLayoutState extends State<MobileHomeLayout> {
                                               )
                                             : PhotoFeedView(
                                                 mode: widget.viewMode,
+                                                // A phone has too little room
+                                                // to fit the large photo under
+                                                // the strip.
+                                                carouselScrollsAsPage: true,
                                                 focusPhotoId:
                                                     widget.focusPhotoId,
                                                 focusRequest:

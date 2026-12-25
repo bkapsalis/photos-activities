@@ -18,6 +18,9 @@ class PhotoFeedView extends StatelessWidget {
   final Function(String photoId)? onPhotoTap;
   final double horizontalPadding;
 
+  /// See [PhotoCarouselView.scrollsAsPage].
+  final bool carouselScrollsAsPage;
+
   /// A photo to bring into view — the carousel centres on it — and a counter
   /// that changes with each new request, so asking for the same photo twice
   /// still moves to it. See [PhotoCarouselView.focusPhotoId].
@@ -31,6 +34,7 @@ class PhotoFeedView extends StatelessWidget {
     required this.masonry,
     this.onPhotoTap,
     this.horizontalPadding = 16,
+    this.carouselScrollsAsPage = false,
     this.focusPhotoId,
     this.focusRequest = 0,
   });
@@ -43,6 +47,7 @@ class PhotoFeedView extends StatelessWidget {
         photos: photos,
         onPhotoTap: onPhotoTap,
         horizontalPadding: horizontalPadding,
+        scrollsAsPage: carouselScrollsAsPage,
         focusPhotoId: focusPhotoId,
         focusRequest: focusRequest,
       ),
