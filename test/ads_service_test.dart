@@ -237,6 +237,44 @@ void main() {
       expect(_placeholders.hasAdSense, isFalse);
     });
 
+    test('the website has no ads until client and slot are both filled in',
+        () async {
+      const noSlot = AdsConfig(
+        androidBannerUnitId: '',
+        iosBannerUnitId: '',
+        adSenseClient: 'ca-pub-1234567890123456',
+        adSenseSlot: 'SET_ME_PROD_ADSENSE_SLOT',
+      );
+      expect(noSlot.hasAdSense, isFalse);
+      final ads = service(_allOn, isWeb: true);
+      await ads.start(_env(ads: noSlot));
+      expect(ads.status.value.gridInterval, 0);
+      expect(ads.status.value.feedInterval, 0);
+    });
+
+    test('a filled-in website still waits for its Remote Config switch',
+        () async {
+      const filled = AdsConfig(
+        androidBannerUnitId: '',
+        iosBannerUnitId: '',
+        adSenseClient: 'ca-pub-1234567890123456',
+        adSenseSlot: '1234567890',
+      );
+      expect(filled.hasAdSense, isTrue);
+
+      final off = service(
+        const AdsSettings(enabledAndroid: true, enabledIos: true),
+        isWeb: true,
+      );
+      await off.start(_env(ads: filled));
+      expect(off.status.value.gridInterval, 0);
+      expect(off.status.value.feedInterval, 0);
+
+      final on = service(const AdsSettings(enabledWeb: true), isWeb: true);
+      await on.start(_env(ads: filled));
+      expect(on.status.value.gridInterval, 10);
+    });
+
     test('every ad request asks for non-personalized ads only', () {
       // Restricted data processing; the privacy policy depends on it.
       expect(InlineBannerAd.adRequest.extras, {'rdp': '1'});
