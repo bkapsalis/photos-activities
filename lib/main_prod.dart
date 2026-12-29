@@ -20,13 +20,13 @@ void main() async {
     // The banner ad units "Inline banner Android" and "Inline banner iOS"
     // from the AdMob console. Ads still show only once Remote Config switches
     // them on. The AdSense client is the same publisher as AdMob, and matches
-    // the site tag in web/index.html. The slot is still a placeholder, which
-    // means no ads on the web.
+    // the site tag in web/index.html. The slot is the ad unit "Website inline"
+    // from the AdSense console.
     ads: const AdsConfig(
       androidBannerUnitId: 'ca-app-pub-8333145066927720/6921229895',
       iosBannerUnitId: 'ca-app-pub-8333145066927720/1106630585',
       adSenseClient: 'ca-pub-8333145066927720',
-      adSenseSlot: 'SET_ME_PROD_ADSENSE_SLOT',
+      adSenseSlot: '1461720350',
     ),
   ));
 
