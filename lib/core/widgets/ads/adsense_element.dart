@@ -31,7 +31,9 @@ class AdSenseElement {
       ..setAttribute('data-ad-client', client)
       ..setAttribute('data-ad-slot', slot)
       ..setAttribute('data-ad-format', 'auto')
-      ..setAttribute('data-full-width-responsive', 'true');
+      ..setAttribute('data-full-width-responsive', 'true')
+      // Restricted data processing, as web/privacy.html promises.
+      ..setAttribute('data-restrict-data-processing', '1');
     ins.style.display = 'block';
 
     _resized = web.ResizeObserver(((JSAny _, JSAny _) => _onResize()).toJS)
@@ -67,16 +69,16 @@ class AdSenseElement {
 
   /// The page's `(adsbygoogle = window.adsbygoogle || []).push({})`: fill the
   /// next empty slot. Until Google's script has loaded, requests wait in a
-  /// plain list.
+  /// plain list. Always for a non-personalized ad, as web/privacy.html
+  /// promises; Google wants that said before the push.
   void _request() {
     try {
       if (!globalContext.has('adsbygoogle')) {
         globalContext['adsbygoogle'] = JSArray();
       }
-      (globalContext['adsbygoogle']! as JSObject).callMethod(
-        'push'.toJS,
-        JSObject(),
-      );
+      final ads = globalContext['adsbygoogle']! as JSObject;
+      ads['requestNonPersonalizedAds'] = 1.toJS;
+      ads.callMethod('push'.toJS, JSObject());
     } catch (e) {
       debugPrint('[ads] AdSense refused the slot: $e');
       onHeight(0);

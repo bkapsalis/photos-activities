@@ -31,6 +31,44 @@ Widget _app(
   );
 }
 
+/// The carousel as a phone shows it: one scrolling page in a [width] by
+/// [height] space, with photos of the given proportions (width ÷ height).
+Widget _page(
+  List<double> ratios, {
+  double width = 400,
+  double height = 600,
+  String urlStart = 'https://example.com/p',
+}) {
+  final photos = [
+    for (var i = 0; i < ratios.length; i++)
+      PhotoPost(
+        id: 'p$i',
+        imageUrl: '$urlStart$i.jpg',
+        location: testPhoto(i).location,
+        user: testPhoto(i).user,
+        heartCount: 0,
+        aspectRatio: ratios[i],
+      ),
+  ];
+  return MaterialApp(
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: PhotoCarouselView(photos: photos, scrollsAsPage: true),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The large photo's box, padding included.
+Size _largeBox(WidgetTester tester, String id) => tester.getSize(
+  find.ancestor(of: _large(id), matching: find.byType(AnimatedContainer)),
+);
+
 Finder _thumb(String id) => find.byKey(ValueKey('carousel-thumb-$id'));
 
 /// The large photo, when it is showing [id]. Only the large photo carries a
@@ -632,6 +670,93 @@ void main() {
 
       expect(find.byType(FullScreenPhotoView), findsNothing);
       expect(_large('p0'), findsOneWidget);
+    });
+  });
+
+  group('PhotoCarouselView on a phone (one scrolling page)', () {
+    // 400 wide less 16 either side: the photo is 368 wide.
+    testWidgets('the large photo is the full width, at its own proportions', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page([4 / 3, 3 / 4]));
+      await tester.pumpAndSettle();
+
+      // 368 wide, 276 tall, and 16 below it.
+      expect(_largeBox(tester, 'p0'), const Size(400, 276 + 16));
+
+      // An upright photo is taller than the space left under the strip, so
+      // it runs on below it rather than being shrunk to fit.
+      await tester.tap(_thumb('p1'));
+      await tester.pumpAndSettle();
+      expect(_largeBox(tester, 'p1').width, 400);
+      expect(_largeBox(tester, 'p1').height, closeTo(368 * 4 / 3 + 16, 0.01));
+      expect(
+        tester.getBottomLeft(_large('p1')).dy,
+        greaterThan(600),
+        reason: 'the bottom of the photo is reached by scrolling',
+      );
+    });
+
+    testWidgets('scrolling down moves the strip away and shows the whole '
+        'photo', (tester) async {
+      await tester.pumpWidget(_page([3 / 4]));
+      await tester.pumpAndSettle();
+      final stripTop = tester.getTopLeft(find.byType(CarouselSlider)).dy;
+
+      await tester.drag(
+        find.byKey(const ValueKey('carousel-page')),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.byType(CarouselSlider)).dy,
+        lessThan(stripTop),
+      );
+      final photo = tester.getRect(_large('p0'));
+      expect(photo.top, greaterThanOrEqualTo(0));
+      expect(photo.bottom, lessThanOrEqualTo(600));
+    });
+
+    testWidgets('a photo too tall for the screen is as tall as the space, '
+        'so it can still be seen whole', (tester) async {
+      // Full width it would be 736 tall; the space is 600, less 16 below.
+      await tester.pumpWidget(_page([1 / 2]));
+      await tester.pumpAndSettle();
+      expect(_largeBox(tester, 'p0').height, 600);
+    });
+
+    testWidgets('a photo saved without its proportions takes the '
+        "picture's own once it has loaded", (tester) async {
+      // Saved as square, the default for photos from before proportions
+      // were recorded; the picture itself is 4 by 3. Its own address, as
+      // the measurement is remembered for the rest of the run.
+      await tester.pumpWidget(
+        _page([1], urlStart: 'https://example.com/unsized'),
+      );
+      await tester.pump();
+      expect(_largeBox(tester, 'p0').height, 368 + 16);
+
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+        if (_largeBox(tester, 'p0').height != 368 + 16) break;
+      }
+      await tester.pumpAndSettle();
+      expect(_largeBox(tester, 'p0'), const Size(400, 276 + 16));
+    });
+
+    testWidgets('the large photo still swipes to the next one', (tester) async {
+      await tester.pumpWidget(_page([4 / 3, 4 / 3, 4 / 3]));
+      await tester.pumpAndSettle();
+
+      await tester.drag(_large('p0'), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+
+      expect(_large('p1'), findsOneWidget);
+      expect(_thumbIsSelected(tester, 'p1'), isTrue);
     });
   });
 }

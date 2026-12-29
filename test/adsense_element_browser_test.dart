@@ -44,6 +44,16 @@ void main() {
     expect(ad.ins.getAttribute('data-full-width-responsive'), 'true');
   });
 
+  test('asks for non-personalized ads, with restricted data processing',
+      () async {
+    expect(ad.ins.getAttribute('data-restrict-data-processing'), '1');
+
+    web.document.body!.append(box);
+    await settle();
+    final ads = globalContext['adsbygoogle']! as JSObject;
+    expect((ads['requestNonPersonalizedAds'] as JSNumber?)?.toDartInt, 1);
+  });
+
   test('asks for one ad, once it has a width on the page', () async {
     await settle();
     expect(requests(), 0);

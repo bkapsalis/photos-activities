@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:carousel_slider/carousel_slider.dart'
     show
         CarouselOptions,
@@ -20,6 +22,10 @@ import 'full_screen_photo_view.dart';
 /// shown large beneath it at its own proportions. The large photo can also be
 /// swiped sideways to the next or previous one.
 ///
+/// Either the large photo shrinks to fit the space under the strip, or, with
+/// [scrollsAsPage], the whole carousel scrolls as one page and the photo is
+/// shown at the full width.
+///
 /// Takes the same already-filtered, already-sorted list the grid does, so the
 /// two layouts can never disagree about which photos a tab contains.
 ///
@@ -31,6 +37,13 @@ class PhotoCarouselView extends StatefulWidget {
   final List<PhotoPost> photos;
   final Function(String photoId)? onPhotoTap;
   final double horizontalPadding;
+
+  /// Scroll the strip, caption and large photo as one page, with the photo
+  /// at the full width and its own proportions, instead of shrinking the
+  /// photo to fit beneath them. For a phone, where fitting left it barely
+  /// bigger than a thumbnail. Never taller than the carousel's space, so the
+  /// whole photo can be seen at once.
+  final bool scrollsAsPage;
 
   /// The photo to centre on — the one the reader was on when they asked to
   /// come back to this tab — instead of the tab's first photo. Ignored if it
@@ -47,6 +60,7 @@ class PhotoCarouselView extends StatefulWidget {
     required this.photos,
     this.onPhotoTap,
     this.horizontalPadding = 16,
+    this.scrollsAsPage = false,
     this.focusPhotoId,
     this.focusRequest = 0,
   });
@@ -69,6 +83,9 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
   bool _swiped = false;
 
   static const _gap = 10.0;
+
+  /// Space under the large photo.
+  static const _bottomGap = 16.0;
 
   @override
   void initState() {
@@ -170,88 +187,143 @@ class _PhotoCarouselViewState extends State<PhotoCarouselView> {
         final thumb = _thumbSizeFor(stripWidth);
         final fraction = ((thumb + _gap) / stripWidth).clamp(0.05, 1.0);
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: pad),
-              child: SizedBox(
+        final strip = Padding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          child: SizedBox(
+            height: thumb,
+            child: CarouselSlider.builder(
+              // carousel_slider reads its viewport fraction once, so a
+              // window resize needs a fresh slider. It starts on the
+              // photo already selected, so nothing visibly jumps.
+              key: ValueKey(fraction.toStringAsFixed(4)),
+              carouselController: _slider,
+              itemCount: photos.length,
+              options: CarouselOptions(
                 height: thumb,
-                child: CarouselSlider.builder(
-                  // carousel_slider reads its viewport fraction once, so a
-                  // window resize needs a fresh slider. It starts on the
-                  // photo already selected, so nothing visibly jumps.
-                  key: ValueKey(fraction.toStringAsFixed(4)),
-                  carouselController: _slider,
-                  itemCount: photos.length,
-                  options: CarouselOptions(
-                    height: thumb,
-                    viewportFraction: fraction,
-                    initialPage: _selected.value,
-                    enableInfiniteScroll: false,
-                    // A flick coasts and slows before settling on a
-                    // thumbnail, instead of moving exactly one.
-                    pageSnapping: false,
-                    scrollPhysics: const CarouselMomentumPhysics(),
-                    // The package's enlargeCenterPage shrinks each item more
-                    // the further it sits from the centre — made for two or
-                    // three big slides, it turns a strip of a dozen
-                    // thumbnails into dots. The highlight is done in
-                    // _Thumbnail instead, so the rest stay one even size.
-                    enlargeCenterPage: false,
-                    onPageChanged: _onPageChanged,
-                  ),
-                  itemBuilder: (context, index, _) => _Thumbnail(
-                    photo: photos[index],
-                    index: index,
-                    selected: _selected,
-                    size: thumb,
-                    gap: _gap,
-                    onTap: () => _goTo(index),
-                  ),
-                ),
+                viewportFraction: fraction,
+                initialPage: _selected.value,
+                enableInfiniteScroll: false,
+                // A flick coasts and slows before settling on a
+                // thumbnail, instead of moving exactly one.
+                pageSnapping: false,
+                scrollPhysics: const CarouselMomentumPhysics(),
+                // The package's enlargeCenterPage shrinks each item more
+                // the further it sits from the centre — made for two or
+                // three big slides, it turns a strip of a dozen
+                // thumbnails into dots. The highlight is done in
+                // _Thumbnail instead, so the rest stay one even size.
+                enlargeCenterPage: false,
+                onPageChanged: _onPageChanged,
+              ),
+              itemBuilder: (context, index, _) => _Thumbnail(
+                photo: photos[index],
+                index: index,
+                selected: _selected,
+                size: thumb,
+                gap: _gap,
+                onTap: () => _goTo(index),
               ),
             ),
-            Expanded(
-              child: ValueListenableBuilder<int>(
+          ),
+        );
+
+        if (!widget.scrollsAsPage) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              strip,
+              Expanded(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selected,
+                  builder: (context, selected, _) {
+                    final index = selected.clamp(0, photos.length - 1);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _caption(index),
+                        Expanded(child: _largePhoto(index)),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        }
+
+        final photoWidth = constraints.maxWidth - pad * 2;
+        return SingleChildScrollView(
+          key: const ValueKey('carousel-page'),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              strip,
+              ValueListenableBuilder<int>(
                 valueListenable: _selected,
                 builder: (context, selected, _) {
                   final index = selected.clamp(0, photos.length - 1);
-                  final photo = photos[index];
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Caption(
-                        photo: photo,
-                        position: index + 1,
-                        total: photos.length,
-                        horizontalPadding: pad,
-                        onDetails: widget.onPhotoTap == null
-                            ? null
-                            : () => widget.onPhotoTap!(photo.id),
-                      ),
-                      Expanded(
-                        child: _SwipeBetween(
-                          previous: index > 0 ? photos[index - 1] : null,
-                          next: index < photos.length - 1
-                              ? photos[index + 1]
-                              : null,
-                          onStep: _step,
-                          padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
-                          child: _LargePhoto(
-                            photo: photo,
-                            keepPreviousWhileLoading: !_swiped,
-                          ),
-                        ),
+                      _caption(index),
+                      _PhotoProportions(
+                        photo: photos[index],
+                        builder: (context, ratio) {
+                          var height = photoWidth / ratio;
+                          // Scrolled down, the whole photo fits on screen.
+                          if (constraints.hasBoundedHeight) {
+                            height = math.min(
+                              height,
+                              math.max(constraints.maxHeight - _bottomGap, 120),
+                            );
+                          }
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            curve: Curves.easeOut,
+                            height: height + _bottomGap,
+                            child: _largePhoto(index),
+                          );
+                        },
                       ),
                     ],
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
+    );
+  }
+
+  Widget _caption(int index) {
+    final photo = widget.photos[index];
+    return _Caption(
+      photo: photo,
+      position: index + 1,
+      total: widget.photos.length,
+      horizontalPadding: widget.horizontalPadding,
+      onDetails: widget.onPhotoTap == null
+          ? null
+          : () => widget.onPhotoTap!(photo.id),
+    );
+  }
+
+  Widget _largePhoto(int index) {
+    final photos = widget.photos;
+    final pad = widget.horizontalPadding;
+    return _SwipeBetween(
+      previous: index > 0 ? photos[index - 1] : null,
+      next: index < photos.length - 1 ? photos[index + 1] : null,
+      onStep: _step,
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, _bottomGap),
+      child: _LargePhoto(
+        photo: photos[index],
+        keepPreviousWhileLoading: !_swiped,
+      ),
     );
   }
 }
@@ -622,5 +694,72 @@ class _SwipeBetweenState extends State<_SwipeBetween>
         );
       },
     );
+  }
+}
+
+/// Builds with [photo]'s proportions, width ÷ height: the ones saved with it
+/// at upload until the picture has loaded, then the picture's own, which
+/// also covers photos saved without them. Remembered per photo, so coming
+/// back to one does not jump.
+class _PhotoProportions extends StatefulWidget {
+  final PhotoPost photo;
+  final Widget Function(BuildContext context, double ratio) builder;
+
+  const _PhotoProportions({required this.photo, required this.builder});
+
+  @override
+  State<_PhotoProportions> createState() => _PhotoProportionsState();
+}
+
+class _PhotoProportionsState extends State<_PhotoProportions> {
+  static final _measured = <String, double>{};
+
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener(_onImage, onError: (_, _) {});
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(_PhotoProportions old) {
+    super.didUpdateWidget(old);
+    if (old.photo.imageUrl != widget.photo.imageUrl) _resolve();
+  }
+
+  void _resolve() {
+    // The provider the large photo draws from, so measuring costs no second
+    // download or decode.
+    final stream = AppNetworkImage.provider(
+      widget.photo.imageUrl,
+    ).resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = stream..addListener(_listener);
+  }
+
+  void _onImage(ImageInfo info, bool _) {
+    final ratio = info.image.width / info.image.height;
+    final url = widget.photo.imageUrl;
+    if (!ratio.isFinite || ratio <= 0 || _measured[url] == ratio) return;
+    _measured[url] = ratio;
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = widget.photo.aspectRatio;
+    final ratio =
+        _measured[widget.photo.imageUrl] ??
+        (saved.isFinite && saved > 0 ? saved : 1.0);
+    return widget.builder(context, ratio);
   }
 }
