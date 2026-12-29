@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import GoogleMaps
+import GoogleMobileAds
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -16,6 +17,12 @@ import GoogleMaps
        !key.isEmpty, key != "$(MAPS_API_KEY)" {
       GMSServices.provideAPIKey(key)
     }
+    // From version 13.12.0 Google's ads software reads the phone's
+    // approximate location whenever the app has location permission. The
+    // app asks for location only to save it with a photo taken in the app,
+    // and the privacy policy says the ads work out location from the IP
+    // address, so this stays off. Set before Dart starts the ads software.
+    MobileAds.shared.requestConfiguration.coarseLocationCollectionEnabled = false
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
